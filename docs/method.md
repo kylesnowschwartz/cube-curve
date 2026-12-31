@@ -36,8 +36,14 @@ Switch the adjustment off to chart the measured values.
 The page splits the cards on screen into tiers so that the cards inside each
 tier are as close together as possible (the Jenks natural breaks method). A
 tier boundary therefore sits at a gap in the data, not at a fixed rank or a
-fixed win rate. The page offers at most five tiers, because it has five tier
-colours that stay easy to tell apart.
+fixed win rate. The strip along the top of each chart names the tiers.
+
+## Dot colours
+
+Each dot has the card's colour identity. A card of several colours is a disc
+cut into equal slices, one for each colour. A card of no colour is grey. A
+land takes the colours of the mana it makes. Six digital-only cards are not in
+the 17lands card list; the page draws them grey.
 
 ## The curves
 

@@ -85,7 +85,7 @@ function setHot(id) {
   for (const el of document.querySelectorAll(`[data-i="${CSS.escape(id)}"]:not(.hit)`)) {
     el.classList.add("hot");
     // Draw the marked dot over its neighbours.
-    if (el instanceof SVGCircleElement) el.parentNode.insertBefore(el, el.parentNode.querySelector(".hit"));
+    if (el instanceof SVGGElement) el.parentNode.insertBefore(el, el.parentNode.querySelector(".hit"));
   }
 }
 
@@ -104,6 +104,7 @@ function fillTip(row) {
     dd.textContent = value;
     list.append(dt, dd);
   };
+  add("Colour", d.colour);
   add("Rank", `${d.rank}, tier ${d.tier}`);
   add("Likely range", d.range);
   add("Against average", d.gap);

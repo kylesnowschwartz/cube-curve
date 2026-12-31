@@ -4,7 +4,7 @@ namespace cubecurve.chart
 priv fn sample() -> cubecurve.cards.Snapshot {
     let text = r#"{"label":"Test","start":"2025-11-06","end":"2025-11-19","games":9000,"cards":[
         {"name":"Best","group":"R","types":"Creature","hand_games":4000,"hand_wins":2600,"picks":900,"pick_total":1800},
-        {"name":"Second","group":"R","types":"Instant","hand_games":4000,"hand_wins":2580,"picks":900,"pick_total":2700},
+        {"name":"Second","group":"R","colors":"WR","types":"Instant","hand_games":4000,"hand_wins":2580,"picks":900,"pick_total":2700},
         {"name":"Minsc & Boo, <Timeless> \"Heroes\"","group":"R","types":"Planeswalker","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":900},
         {"name":"Fourth","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":2180,"picks":900,"pick_total":5400},
         {"name":"Worst","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":1700,"picks":900,"pick_total":9000},
@@ -65,14 +65,24 @@ test "for pick position the lowest number is best" {
     assert v.marks[0].low == v.marks[0].high
 }
 
-test "tier colours run from 0 for the best to 4 for the worst" {
-    assert tier_colour(0, 5) == 0
-    assert tier_colour(4, 5) == 4
-    assert tier_colour(0, 3) == 0
-    assert tier_colour(1, 3) == 2
-    assert tier_colour(2, 3) == 4
-    assert tier_colour(1, 2) == 4
-    assert tier_colour(0, 1) == 0
+test "a dot has one slice for each of the card's colours" {
+    let none = ""
+    disc(mut none, 10.0, 10.0, 4.0, "")
+    assert none.contains("<circle class=\"cC\"")
+    let one = ""
+    disc(mut one, 10.0, 10.0, 4.0, "R")
+    assert one.contains("<circle class=\"cR\"")
+    let two = ""
+    disc(mut two, 10.0, 10.0, 4.0, "WR")
+    assert two.split("<path").len() == 3
+    // The first colour is the left half: from the bottom, clockwise to the top.
+    assert two.contains("<path class=\"cW\" d=\"M10.0,10.0L10.00,14.00A4.0,4.0 0 0 1 10.00,6.00Z\"/>")
+    assert two.contains("<path class=\"cR\" d=\"M10.0,10.0L10.00,6.00A")
+    let three = ""
+    disc(mut three, 10.0, 10.0, 4.0, "WUB")
+    assert three.split("<path").len() == 4
+    assert cubecurve.cards.colour_words("WR") == "White, Red"
+    assert cubecurve.cards.colour_words("") == "Colourless"
 }
 
 test "numbers read the way the page shows them" {
@@ -112,6 +122,8 @@ test "each part marks every charted card once for the pointer" {
     assert spread_chart(snap, o, v).split("class=\"hit\"").len() == 6
     assert rank_chart(snap, o, v).split("class=\"hit\"").len() == 6
     assert table(snap, o, v).split("<tr data-i=").len() == 6
+    assert rank_chart(snap, o, v).contains("<path class=\"cW\"")
+    assert table(snap, o, v).contains("data-colour=\"White, Red\"")
     assert summary(snap, o, v).contains("1 left out: under 200 games in hand")
 }
 

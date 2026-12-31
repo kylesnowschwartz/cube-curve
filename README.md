@@ -5,7 +5,7 @@ Cube compare, as curves instead of a ranked list. A ranked list hides the size
 of each step between cards; this page shows it. Point at any card to see its
 picture.
 
-![The page with the red cards](docs/page.png)
+![The page with the multicolour cards, and the hover card for Figure of Destiny](docs/page.png)
 
 ## What you need
 
@@ -29,7 +29,7 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 | Part | What to read from it |
 |---|---|
-| Where the cards sit | One dot for each card along the win rate. Dots together are cards of similar strength. An empty stretch is a real gap. |
+| Where the cards sit | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
 | How fast the cards fall off | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
 | Every card | The figures behind both charts. |
 

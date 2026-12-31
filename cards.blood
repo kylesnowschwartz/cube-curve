@@ -8,6 +8,8 @@ pub struct Card {
     name: str,
     /// W, U, B, R, G, Multi, Colorless or Land.
     group: str,
+    /// The colour identity in the order WUBRG, such as "WR". Empty for none.
+    colors: str = "",
     types: str = "",
     /// Games with the card in the main deck, and how many of them were won.
     deck_games: u64 = 0,
@@ -128,6 +130,23 @@ pub fn group_name(code: u32) -> str {
         8 => "Land",
         _ => "",
     }
+}
+
+/// The colour identity in words: "White, Red", or "Colourless" for none.
+pub fn colour_words(colors: str) -> str {
+    let out = ""
+    for i in 0..colors.len() {
+        if i > 0 { out.push(", ") }
+        out.push(match colors.byte(i) {
+            'W' => "White",
+            'U' => "Blue",
+            'B' => "Black",
+            'R' => "Red",
+            'G' => "Green",
+            _ => "Colourless",
+        })
+    }
+    if out.is_empty() { "Colourless" } else { out }
 }
 
 /// The group as the page words it, for the sentence "63 red cards".

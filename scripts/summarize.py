@@ -45,6 +45,12 @@ def colour_group(fact):
     return "Multi" if identity else "Colorless"
 
 
+def colours(fact):
+    """The card's colour identity in the usual order, such as "WR". Empty for none."""
+    identity = fact["color_identity"] if fact else ""
+    return "".join(c for c in "WUBRG" if c in identity)
+
+
 def new_counts(names):
     return {
         name: {
@@ -150,6 +156,7 @@ def main():
             cards.append({
                 "name": name,
                 "group": colour_group(fact),
+                "colors": colours(fact),
                 "types": fact["types"] if fact else "",
                 **window["counts"][name],
             })

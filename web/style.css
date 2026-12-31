@@ -9,12 +9,15 @@
   --border: rgba(11, 11, 11, 0.10);
   --wash: rgba(102, 102, 102, 0.10);
   --hot: #191919;
-  /* Tier colours, best to worst: one blue, dark to light. */
-  --t0: #0e3d7e;
-  --t1: #1757ac;
-  --t2: #257de0;
-  --t3: #519ced;
-  --t4: #84b9f3;
+  --focus: #257de0;
+  /* The five colours of Magic, and grey for cards of no colour. */
+  --cW: #f7efcf;
+  --cU: #2a7fd4;
+  --cB: #2b2730;
+  --cR: #d63c2f;
+  --cG: #1f9a55;
+  --cC: #b3aea6;
+  --edge: rgba(0, 0, 0, 0.5);
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -28,12 +31,14 @@
     --border: rgba(255, 255, 255, 0.10);
     --wash: rgba(156, 156, 156, 0.12);
     --hot: #efefef;
-    /* Best to worst: the same blue, light to dark. */
-    --t0: #cce3fd;
-    --t1: #9dc8f7;
-    --t2: #519ced;
-    --t3: #2370cd;
-    --t4: #1757ac;
+    --focus: #519ced;
+    --cW: #f4ecd0;
+    --cU: #3c8fe6;
+    --cB: #4d4556;
+    --cR: #e2533f;
+    --cG: #2fae66;
+    --cC: #8e8a85;
+    --edge: rgba(255, 255, 255, 0.55);
   }
 }
 
@@ -61,7 +66,7 @@ a { color: inherit; }
 .seg span { display: block; padding: 0 10px; line-height: 30px; color: var(--ink); font-size: 13px; cursor: pointer; }
 .seg span:hover { background: var(--wash); }
 .seg input:checked + span { background: var(--ink); color: var(--surface); }
-.seg input:focus-visible + span { outline: 2px solid var(--t2); outline-offset: -2px; }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; align-content: start; }
@@ -75,6 +80,7 @@ a { color: inherit; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 12px; margin: 0; }
 .key { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--ink-2); }
 .key.ref { border-top: 1.5px dashed var(--ink-2); }
+.legend .sw { margin-right: 5px; }
 
 /* Marks. */
 svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-2); }
@@ -88,15 +94,14 @@ svg .axis { stroke: var(--axis); stroke-width: 1; }
 svg .ref { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
 svg .curve { stroke: var(--ink-2); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 svg .wash { fill: var(--wash); stroke: none; }
-svg .dot { stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
-svg .dot.bare { stroke: none; }
-svg .range { stroke-width: 1; opacity: 0.55; }
+svg .strip { fill: var(--ink-2); }
+svg .edge { fill: none; stroke: var(--edge); stroke-width: 0.75; }
+svg .dot.bare .edge { stroke-width: 0.5; }
+svg .range { stroke: var(--ink-2); stroke-width: 1; opacity: 0.45; }
 svg .hit { fill: transparent; stroke: none; cursor: pointer; }
-.t0 { fill: var(--t0); } .t1 { fill: var(--t1); } .t2 { fill: var(--t2); } .t3 { fill: var(--t3); } .t4 { fill: var(--t4); }
-svg .range.t0 { stroke: var(--t0); } svg .range.t1 { stroke: var(--t1); } svg .range.t2 { stroke: var(--t2); }
-svg .range.t3 { stroke: var(--t3); } svg .range.t4 { stroke: var(--t4); }
-svg .dot.hot { stroke: var(--hot); stroke-width: 2; paint-order: normal; }
-svg .range.hot { stroke: var(--hot); opacity: 1; stroke-width: 1.5; }
+.cW { fill: var(--cW); } .cU { fill: var(--cU); } .cB { fill: var(--cB); }
+.cR { fill: var(--cR); } .cG { fill: var(--cG); } .cC { fill: var(--cC); }
+svg .dot.hot .edge { stroke: var(--hot); stroke-width: 2.5; }
 
 /* Table. */
 .scroll { max-height: 480px; overflow: auto; margin-top: 8px; border-top: 1px solid var(--grid); }
@@ -106,9 +111,7 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); 
 .n { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr { cursor: default; }
 tbody tr.hot, tbody tr:focus { background: var(--wash); outline: none; }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: currentColor; }
-.sw.t0 { background: var(--t0); } .sw.t1 { background: var(--t1); } .sw.t2 { background: var(--t2); }
-.sw.t3 { background: var(--t3); } .sw.t4 { background: var(--t4); }
+svg.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; overflow: visible; }
 
 /* Hover card. */
 .tip {

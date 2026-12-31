@@ -132,15 +132,8 @@ priv fn order(a: f64, b: f64) -> std.Ordering {
     if a < b { .Less } else if a > b { .Greater } else { .Equal }
 }
 
-/// The most tiers the page offers. The page has five tier colours, which is
-/// as many steps of one hue as stay easy to tell apart.
-pub const MOST_TIERS: u64 = 5
-
-/// Which of the five tier colours a tier takes: the best tier takes colour 0
-/// and the worst takes colour 4, with the others spread evenly between.
-pub fn tier_colour(tier: u64, tiers: u64) -> u64 {
-    if tiers <= 1 { 0 } else { (tier * 4 + (tiers - 1) / 2) / (tiers - 1) }
-}
+/// The most tiers the page offers.
+pub const MOST_TIERS: u64 = 7
 
 // ---------------------------------------------------------------- text ----
 
@@ -327,14 +320,71 @@ priv fn circle(mut s: str, class: str, x: f64, y: f64, r: f64, card: u64) {
     s.push("\" data-i=\"$card\"/>")
 }
 
-/// The strip of tier names and colours along the top of a chart. `edges`
+/// The fill of a dot in the card's colours, drawn around (`x`, `y`). A card
+/// of one colour is a plain disc. A card of several colours is a disc cut
+/// into equal slices, one for each colour: two colours give a left half and a
+/// right half. A card of no colour is a grey disc. Each shape has the class
+/// `c` plus the colour's letter, or `cC` for no colour.
+pub fn disc(mut s: str, x: f64, y: f64, r: f64, colors: str) {
+    let n = colors.len()
+    if n <= 1 {
+        s.push("<circle class=\"c${if n == 1 { colors } else { "C" }}\" cx=\"")
+        num(mut s, x, 1)
+        s.push("\" cy=\"")
+        num(mut s, y, 1)
+        s.push("\" r=\"")
+        num(mut s, r, 1)
+        s.push("\"/>")
+        return
+    }
+    // Slices run clockwise. Two colours start at the bottom, so the first
+    // colour is the left half; more colours start at the top.
+    let start = if n == 2 { std.f64.HALF_PI } else { -std.f64.HALF_PI }
+    let turn = std.f64.TAU / n.to_f64()
+    for i in 0..n {
+        let a = start + turn * i.to_f64()
+        let b = a + turn
+        s.push("<path class=\"c${colors[i..i + 1]}\" d=\"M")
+        num(mut s, x, 1)
+        s.push(",")
+        num(mut s, y, 1)
+        s.push("L")
+        num(mut s, x + r * std.f64.cos(a), 2)
+        s.push(",")
+        num(mut s, y + r * std.f64.sin(a), 2)
+        s.push("A")
+        num(mut s, r, 1)
+        s.push(",")
+        num(mut s, r, 1)
+        s.push(" 0 0 1 ")
+        num(mut s, x + r * std.f64.cos(b), 2)
+        s.push(",")
+        num(mut s, y + r * std.f64.sin(b), 2)
+        s.push("Z\"/>")
+    }
+}
+
+/// One card's dot: the disc in the card's colours with a thin edge, so a
+/// white dot shows on a light page and a black dot on a dark page.
+priv fn dot(mut s: str, class: str, x: f64, y: f64, r: f64, c: cubecurve.cards.Card, card: u64) {
+    s.push("<g class=\"$class\" data-i=\"$card\">")
+    disc(mut s, x, y, r, c.colors)
+    s.push("<circle class=\"edge\" cx=\"")
+    num(mut s, x, 1)
+    s.push("\" cy=\"")
+    num(mut s, y, 1)
+    s.push("\" r=\"")
+    num(mut s, r, 1)
+    s.push("\"/></g>")
+}
+
+/// The strip of tier names along the top of a chart. `edges`
 /// holds the pixel where each tier starts, then where the last one ends.
 priv fn tier_strip(mut s: str, edges: [f64], tiers: u64, top: f64, bottom: f64) {
     for t in 0..tiers {
         let a = std.f64.min(edges[t], edges[t + 1])
         let b = std.f64.max(edges[t], edges[t + 1])
-        let colour = tier_colour(t, tiers)
-        s.push("<rect class=\"t$colour\" x=\"")
+        s.push("<rect class=\"strip\" x=\"")
         num(mut s, a + 1.0, 1)
         s.push("\" y=\"")
         num(mut s, top + 16.0, 1)
@@ -377,7 +427,8 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
     }
 
     // Dots, stacked from the worst (left) to the best (right).
-    let r: f64 = if n <= 260 { 4.0 } else { 3.0 }
+    // Large enough to read the slices of a dot with several colours.
+    let r: f64 = if n <= 120 { 5.5 } else if n <= 260 { 4.5 } else { 3.5 }
     let xs: Vec<f64> = Vec.with_capacity(n)
     for k in 0..n { xs.push(sc.at(v.marks[n - 1 - k].value)) }
     let heights = cubecurve.stats.stack(xs, 2.0 * r + 1.5)
@@ -459,7 +510,7 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
     // Dots, then larger unseen circles that catch the pointer.
     for k in 0..n {
         let mark = v.marks[n - 1 - k]
-        circle(mut s, "dot t${tier_colour(mark.tier, tiers)}", xs[k], dots_base - heights[k], r, mark.card)
+        dot(mut s, "dot", xs[k], dots_base - heights[k], r, snap.cards[mark.card], mark.card)
     }
     for k in 0..n {
         circle(mut s, "hit", xs[k], dots_base - heights[k], r + 5.0, v.marks[n - 1 - k].card)
@@ -559,18 +610,18 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
 
     // Ranges, then dots.
     let ringed = step >= 9.5
+    let radius: f64 = if step >= 12.0 { 5.0 } else if ringed { 4.0 } else { 2.5 }
     for i in 0..n {
         let mark = v.marks[i]
         let x = left + step * (i.to_f64() + 0.5)
         if mark.high > mark.low {
-            line(mut s, "range t${tier_colour(mark.tier, tiers)}", x, sc.at(mark.low), x, sc.at(mark.high))
+            line(mut s, "range", x, sc.at(mark.low), x, sc.at(mark.high))
         }
     }
     for i in 0..n {
         let mark = v.marks[i]
         let x = left + step * (i.to_f64() + 0.5)
-        let class = if ringed { "dot" } else { "dot bare" }
-        circle(mut s, "$class t${tier_colour(mark.tier, tiers)}", x, sc.at(mark.value), if ringed { 4.0 } else { 2.5 }, mark.card)
+        dot(mut s, if ringed { "dot" } else { "dot bare" }, x, sc.at(mark.value), radius, snap.cards[mark.card], mark.card)
     }
 
     // The first card of each tier, by name.
@@ -625,7 +676,6 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
 pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let m = o.measure
     let shows_adjusted = m.is_share() && o.adjusted
-    let tiers = v.tier_starts.len()
     let s = "<thead><tr><th class=\"n\">Rank</th><th>Card</th><th>Tier</th>"
     if shows_adjusted {
         s.push("<th class=\"n\">Adjusted</th><th class=\"n\">Measured</th>")
@@ -638,7 +688,6 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     for i in 0..v.marks.len() {
         let mark = v.marks[i]
         let c = snap.cards[mark.card]
-        let colour = tier_colour(mark.tier, tiers)
         let value = ""
         show_value(mut value, m, mark.value)
         let range = ""
@@ -653,10 +702,12 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         show_count(mut sample, mark.sample)
 
         s.push("<tr data-i=\"${mark.card}\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")
-        s.push(" data-rank=\"${i + 1}\" data-tier=\"${mark.tier + 1}\" data-colour=\"$colour\" data-value=\"$value\"")
+        s.push(" data-rank=\"${i + 1}\" data-tier=\"${mark.tier + 1}\" data-colour=\"${cubecurve.cards.colour_words(c.colors)}\" data-value=\"$value\"")
         s.push(" data-range=\"$range\" data-gap=\"$gap\" data-sample=\"$sample ${m.sample_noun()}\" tabindex=\"0\">")
-        s.push("<td class=\"n\">${i + 1}</td><td>${escaped(c.name)}</td>")
-        s.push("<td><i class=\"sw t$colour\"></i>Tier ${mark.tier + 1}</td><td class=\"n\">$value</td>")
+        s.push("<td class=\"n\">${i + 1}</td><td><svg class=\"sw\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\">")
+        disc(mut s, 6.0, 6.0, 5.5, c.colors)
+        s.push("<circle class=\"edge\" cx=\"6\" cy=\"6\" r=\"5.5\"/></svg>${escaped(c.name)}</td>")
+        s.push("<td>Tier ${mark.tier + 1}</td><td class=\"n\">$value</td>")
         if shows_adjusted {
             let measured = ""
             show_value(mut measured, m, mark.measured)

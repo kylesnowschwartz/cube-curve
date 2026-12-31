@@ -44,7 +44,7 @@
     </fieldset>
     <label>Tiers
       <select name="tiers">
-        <option>2</option><option>3</option><option>4</option><option selected>5</option>
+        <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option>
       </select>
     </label>
     <label class="check"><input type="checkbox" name="adjusted" checked> Adjust for sample size</label>
@@ -54,7 +54,16 @@
 
   <section class="card">
     <h2>Where the cards sit</h2>
-    <p class="sub">One dot for each card. Dots that sit together are cards of about the same strength; an empty stretch is a real gap.</p>
+    <p class="sub">One dot for each card, in the card's colours. Dots that sit together are cards of about the same strength; an empty stretch is a real gap.</p>
+    <p class="legend">
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cW" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>White</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cU" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Blue</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cB" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Black</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cR" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Red</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cG" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Green</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cC" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Colourless</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><path class="cW" d="M6,6L6,11.5A5.5,5.5 0 0 1 6,0.5Z"/><path class="cR" d="M6,6L6,0.5A5.5,5.5 0 0 1 6,11.5Z"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>a split dot has each of the card's colours, here white and red</span>
+    </p>
     <p class="legend">
       <span><i class="key curve"></i>how densely the cards sit</span>
       <span><i class="key ref"></i>bell curve with the same average and spread</span>
