@@ -20,6 +20,8 @@ Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
   on the left.
 - An item is in the zone that it acts on: the search and the colour key are
   in the views panel.
+- No box with a thick or coloured border on one side. Kyle calls that style
+  AI UI slop (2027-01-02). A box has the same thin border on every side.
 - Explanations are not in view by default. They go in a "?" help button or
   in the closed "How to read this" block of a chart.
 
