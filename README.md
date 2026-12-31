@@ -39,6 +39,9 @@ The page has one row of choices and four tabs.
 
 - You choose the dates, the decks (all, or one colour pair), the measure, the
   cards' colour and the number of tiers.
+- Dates: last week, last two weeks, the whole latest run, the last two runs, or
+  all runs. A longer choice has more games for each card, and it mixes in
+  games from earlier card lists.
 - "Find a card" marks a card by name in the open tab.
 - "Enlarge" on a chart opens it in a view that fills the window. Zoom to
   150% to 400% there to spread a crowded chart out; it then scrolls sideways.

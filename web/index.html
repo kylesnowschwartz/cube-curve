@@ -51,8 +51,11 @@
   <form id="filters" class="filters" aria-label="What the charts show">
     <label>Dates
       <select name="window">
-        <option value="last14">Last two weeks</option>
+        <option value="last7">Last week</option>
+        <option value="last14" selected>Last two weeks</option>
         <option value="run">Whole run</option>
+        <option value="runs2">Last two runs</option>
+        <option value="all">All runs</option>
       </select>
     </label>
     <label><span>Decks <button type="button" class="help" aria-label="About: Decks" data-help="Game figures count only decks of the chosen colour pair. Pick figures are from all drafts. Colour pairs have data for the last two weeks only.">?</button></span>

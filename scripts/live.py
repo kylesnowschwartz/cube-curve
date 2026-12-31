@@ -2,8 +2,9 @@
 
 Reads the files in data/live/ (saved by scripts/fetch-live.sh), and
 data/raw/cards.csv when it is there.
-Writes web/data/last14.json, web/data/run.json, and one file for the decks of
-each colour pair, such as web/data/last14-UR.json.
+Writes one file for each choice of dates, such as web/data/last14.json and
+web/data/run.json, and one file for the decks of each colour pair, such as
+web/data/last14-UR.json.
 
 The live data gives rates and sample sizes. The page wants counts, so this
 script multiplies each rate by its sample size.
@@ -22,12 +23,19 @@ LIVE = ROOT / "data" / "live"
 CARD_LIST = ROOT / "data" / "raw" / "cards.csv"
 OUT = ROOT / "web" / "data"
 
-# Output file, input file, label, and the days the window covers (None: the
-# whole of the latest run of the event).
+# Output file, input file, label, and the days the window covers (None: one
+# or more whole runs of the event).
 WINDOWS = [
+    ("last7", "LAST_WEEK", "Last week", 7),
     ("last14", "LAST_TWO_WEEKS", "Last two weeks", 14),
     ("run", "LATEST_EVENT", "Whole latest run", None),
+    ("runs2", "LAST_TWO_EVENTS", "Last two runs, cards of the current list", None),
+    ("all", "ALL_TIME", "All runs, cards of the current list", None),
 ]
+
+# The file whose cards are the current list. A window that reaches into an
+# earlier run also has that run's cards; the page leaves them out.
+CURRENT = "LAST_TWO_WEEKS"
 
 # The ten colour pairs. A pair's file counts games only in decks of those two
 # colours; the pick figures in it are the same as in the file for all decks.
@@ -95,8 +103,24 @@ def convert(card, identity):
     }
 
 
+def merged(cards):
+    """One entry for each name: all runs lists some cards once for each printing."""
+    by_name = {}
+    for card in cards:
+        kept = by_name.setdefault(card["name"], card)
+        if kept is not card:
+            for field, value in card.items():
+                if isinstance(value, int):
+                    kept[field] += value
+    return list(by_name.values())
+
+
 def main():
     identity = identities()
+    current = None
+    if (LIVE / f"{CURRENT}.json").exists():
+        listed = json.loads((LIVE / f"{CURRENT}.json").read_text(encoding="utf-8"))["data"]
+        current = {card["name"] for card in listed if card["game_count"]}
     OUT.mkdir(parents=True, exist_ok=True)
     for key, period, label, days in WINDOWS:
         source = LIVE / f"{period}.json"
@@ -113,7 +137,8 @@ def main():
             "start": start,
             "end": fetched.isoformat(),
             "games": 0,
-            "cards": [convert(card, identity) for card in cards if card["game_count"]],
+            "cards": merged([convert(card, identity) for card in cards
+                             if card["game_count"] and (current is None or card["name"] in current)]),
         }
         path = OUT / f"{key}.json"
         path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

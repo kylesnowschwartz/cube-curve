@@ -6,9 +6,10 @@
 # 17Lands.com only; the data it permits elsewhere is the public datasets
 # (scripts/fetch-data.sh). Do not publish the page with this data in it.
 #
-# The script makes 12 requests, with a pause between them: the last two
-# weeks, the whole latest run, and the last two weeks inside the decks of each
-# of the ten colour pairs.
+# The script makes 15 requests, with a pause between them: the five choices of
+# dates (last week, last two weeks, the latest run, the last two
+# runs, all runs), and the last two weeks inside the decks of each of the ten
+# colour pairs.
 #
 # Usage: scripts/fetch-live.sh
 set -euo pipefail
@@ -20,7 +21,7 @@ mkdir -p "$live" "$root/data/raw"
 fetch() { # fetch PERIOD [DECK COLOURS]
   local name="$1${2:+-$2}"
   curl --fail --silent --show-error --max-time 60 \
-    -A "cube-curve (personal chart, 12 requests per run)" \
+    -A "cube-curve (personal chart, 15 requests per run)" \
     --get "https://www.17lands.com/api/card_data" \
     --data-urlencode "expansion=Cube - Powered" \
     --data-urlencode "event_type=PremierDraft" \
@@ -32,8 +33,10 @@ fetch() { # fetch PERIOD [DECK COLOURS]
 }
 
 fetch LAST_TWO_WEEKS
-sleep 3
-fetch LATEST_EVENT
+for period in LAST_WEEK LATEST_EVENT LAST_TWO_EVENTS ALL_TIME; do
+  sleep 3
+  fetch "$period"
+done
 for pair in WU WB WR WG UB UR UG BR BG RG; do
   sleep 3
   fetch LAST_TWO_WEEKS "$pair"
