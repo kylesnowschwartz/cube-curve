@@ -63,4 +63,7 @@ The page has one row of choices and four tabs.
   instead (about 120 MB). 17lands permits their use, but they can be a year
   old and hold an older cube list.
 - Card pictures load from [Scryfall](https://scryfall.com), so they need a
-  network connection.
+  network connection. `just fetch` also looks up the address of each picture
+  (about 8 requests to the Scryfall API, saved in `web/data/images.json`), so
+  the page loads a picture straight from Scryfall's image server. It loads
+  the small pictures of the cards on screen ahead of time.
