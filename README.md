@@ -40,6 +40,8 @@ The page has one row of choices and four tabs.
 - You choose the dates, the decks (all, or one colour pair), the measure, the
   cards' colour and the number of tiers.
 - "Find a card" marks a card by name in the open tab.
+- "Enlarge" on a chart opens it in a view that fills the window. Zoom to
+  150% to 400% there to spread a crowded chart out; it then scrolls sideways.
 - The hover card shows the card's picture, its figures, and its chance to
   wheel for each pick at which you can see it.
 - The page has three zones: "Showing" (the choices), "At a glance" (the

@@ -142,6 +142,7 @@
         <span><i class="key ref"></i>matching bell curve</span>
         <span><i class="key cut"></i>clear tier break</span>
         <span><i class="key cut soft"></i>soft tier break</span>
+        <button type="button" class="enlarge" data-part="spread" aria-label="Enlarge the Spread chart">Enlarge</button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -157,6 +158,7 @@
         <span id="range-note"><i class="key range"></i>likely range</span>
         <span><i class="key cut"></i>clear tier break</span>
         <span><i class="key cut soft"></i>soft tier break</span>
+        <button type="button" class="enlarge" data-part="rank" aria-label="Enlarge the Rank chart">Enlarge</button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -170,6 +172,7 @@
     <section class="card" id="panel-picks" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <p class="legend">
         <span><i class="key curve"></i>typical result at that pick, from every card of the cube</span>
+        <button type="button" class="enlarge" data-part="picks" aria-label="Enlarge the Picks against results chart">Enlarge</button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -198,6 +201,24 @@
       <p class="compare-hint">Or hold Shift and click a card in a chart or in the table. Up to four cards, against all cards of the chosen dates and decks.</p>
       <div id="compare" class="plot"></div>
     </section>
+
+    <dialog id="zoom" class="zoom" aria-labelledby="zoom-name">
+      <div class="zoom-bar">
+        <h2 id="zoom-name"></h2>
+        <div class="zoom-steps" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+          <output id="zoom-level" aria-label="Zoom level">100%</output>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-fit" aria-label="Fit the chart to the window">Fit</button>
+        </div>
+        <span id="zoom-note" class="find-note" role="status"></span>
+        <button type="button" id="zoom-close">Close</button>
+      </div>
+      <div id="zoom-legend"></div>
+      <div id="zoom-scroll" class="zoom-scroll" tabindex="0" role="group" aria-label="The enlarged chart">
+        <div id="zoom-plot" class="plot"></div>
+      </div>
+    </dialog>
   </div>
 
   </div>

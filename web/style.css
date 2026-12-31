@@ -305,3 +305,30 @@ header { position: relative; }
 .compare-charts svg .range { stroke: var(--ink-2); stroke-width: 2; opacity: 1; }
 .compare-charts svg .seen { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; }
 .compare-charts svg .curve.key { stroke-width: 2; }
+
+/* The enlarged view of a chart: it fills the window, and a zoomed chart
+   scrolls sideways. */
+.enlarge, .zoom-bar button {
+  font: inherit; font-size: 12px; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--axis); border-radius: 6px; padding: 2px 10px; min-height: 26px;
+}
+.enlarge { margin-left: auto; }
+.enlarge:hover, .zoom-bar button:hover:not(:disabled) { border-color: var(--ink-2); }
+.enlarge:focus-visible, .zoom-bar button:focus-visible, .zoom-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.zoom-bar button:disabled { opacity: 0.45; cursor: default; }
+.zoom {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 12px 18px 14px; border: 0; background: var(--surface); color: var(--ink);
+}
+.zoom[open] { display: flex; flex-direction: column; }
+.zoom::backdrop { background: rgb(0 0 0 / 0.5); }
+.zoom-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.zoom-bar h2 { margin: 0 auto 0 0; }
+.zoom-steps { display: flex; align-items: center; gap: 6px; }
+.zoom-steps button { min-width: 30px; font-size: 14px; }
+.zoom-steps output { min-width: 5ch; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.zoom-bar .find-note { min-width: 0; }
+.zoom-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.zoom .plot { margin-top: 6px; }
+.zoom .plot svg { max-width: none; }
+@media (max-width: 540px) { .zoom { padding: 10px 12px 12px; } }

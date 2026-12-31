@@ -12,6 +12,7 @@ const find = $("find");
 const tip = $("tip");
 const tipImage = tip.querySelector("img");
 const SVG = "http://www.w3.org/2000/svg";
+const zoom = $("zoom"); // the dialog with the enlarged view of one chart
 
 const charts = await Charts.load(fetch("cubecurve.wasm"));
 const files = new Map(); // file name -> { bytes, facts, cards: [{ name, group }] }
@@ -82,6 +83,7 @@ async function draw() {
   filters.elements.adjusted.disabled = !isShare;
   $("range-note").hidden = !isShare;
   for (const plot of Object.values(plots)) plot.style.opacity = "1";
+  if (zoom.open) drawZoom();
   showFound();
   drawCompare();
   if (pictureHost) aheadForScreen();
@@ -353,7 +355,7 @@ function point(event) {
   nearTimer = setTimeout(() => aheadNear(clientX, clientY), 150);
 }
 
-for (const area of [...Object.values(plots), $("table")]) {
+for (const area of [...Object.values(plots), $("table"), $("zoom-plot")]) {
   area.addEventListener("pointermove", point);
   area.addEventListener("pointerleave", hideTip);
 }
@@ -368,12 +370,19 @@ $("table").addEventListener("focusin", (event) => {
 });
 $("table").addEventListener("focusout", hideTip);
 
-// A click on a chart mark opens the table at that card's row.
-for (const plot of Object.values(plots)) {
+// A click on a chart mark opens the table at that card's row. In the
+// enlarged view it closes that view first.
+for (const plot of [...Object.values(plots), $("zoom-plot")]) {
   plot.addEventListener("click", (event) => {
     const id = event.target.closest("[data-i]")?.dataset.i;
     if (id === undefined || !rowOf(id)) return;
-    if (event.shiftKey) return addCompared(rowOf(id).dataset.name);
+    if (event.shiftKey) {
+      addCompared(rowOf(id).dataset.name);
+      // The Compare tab is behind the enlarged view: say there what happened.
+      if (zoom.open) $("zoom-note").textContent = $("compare-note").textContent || `${rowOf(id).dataset.name} added to Compare`;
+      return;
+    }
+    closeZoom();
     openTab("table");
     rowOf(id).scrollIntoView({ block: "center" });
     rowOf(id).focus({ preventScroll: true });
@@ -651,8 +660,9 @@ keepCompared();
 // ---------------------------------------------------------------- search --
 
 // The card's mark in the open tab: its dot in a chart, or its table row.
+// With a chart enlarged, its dot there.
 function visibleMark(id) {
-  const panel = views.querySelector(".card:not([hidden])");
+  const panel = zoom.open ? $("zoom-plot") : views.querySelector(".card:not([hidden])");
   return panel.querySelector(`[data-i="${CSS.escape(id)}"]:not(.hit)`);
 }
 
@@ -680,9 +690,9 @@ function showFound() {
 
   if (found.length <= 8) ahead(found.map((row) => row.dataset.name), "normal", true);
 
-  const svg = views.querySelector(".card:not([hidden]) svg");
-  for (const row of found) {
-    const dot = svg?.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"]`);
+  const svgs = [views.querySelector(".card:not([hidden]) svg"), zoom.open && $("zoom-plot").querySelector("svg")];
+  for (const svg of svgs) for (const row of found) {
+    const dot = svg ? svg.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"]`) : null;
     if (!dot) continue;
     dot.classList.add("found");
     raise(dot);
@@ -768,6 +778,102 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") hideHelp();
 });
 addEventListener("scroll", hideHelp, { passive: true });
+
+// --------------------------------------------------------------- enlarge --
+
+// One chart in a view that fills the window. At a zoom above 100% the module
+// draws the chart again at that many times the width, so the dots move apart
+// and the text keeps its size; the view then scrolls sideways.
+const ZOOMS = [1, 1.5, 2, 3, 4];
+const zoomScroll = $("zoom-scroll");
+const zoomPlot = $("zoom-plot");
+let zoomPart = ""; // "spread", "rank" or "picks" while the view is open
+let zoomAt = 0; // position in ZOOMS
+let zoomTime = 0;
+
+// `anchor` is the distance from the left edge of the view to the point of
+// the chart that stays in place: the centre, or the pointer.
+function drawZoom(anchor = zoomScroll.clientWidth / 2) {
+  const before = zoomPlot.querySelector("svg")?.getBoundingClientRect().width;
+  const share = before ? (zoomScroll.scrollLeft + anchor) / before : 0;
+  const width = Math.max(320, Math.floor(zoomScroll.clientWidth * ZOOMS[zoomAt]));
+  setHot(null);
+  zoomPlot.innerHTML = charts.render({ ...chosen, width }, PARTS[zoomPart]);
+  zoomScroll.scrollLeft = share * width - anchor;
+  $("zoom-level").textContent = `${ZOOMS[zoomAt] * 100}%`;
+  $("zoom-out").disabled = zoomAt === 0;
+  $("zoom-in").disabled = zoomAt === ZOOMS.length - 1;
+  $("zoom-fit").disabled = zoomAt === 0;
+}
+
+function setZoom(at, anchor) {
+  at = Math.max(0, Math.min(at, ZOOMS.length - 1));
+  if (at === zoomAt) return;
+  // A button that goes off at the last step would lose the focus.
+  const focused = document.activeElement;
+  zoomAt = at;
+  drawZoom(anchor);
+  showFound();
+  if (focused?.disabled) zoomScroll.focus({ preventScroll: true });
+}
+
+function openZoom(part) {
+  if (!chosen || zoom.open) return;
+  zoomPart = part;
+  zoomAt = 0;
+  $("zoom-name").textContent = $(`tab-${part}`).textContent;
+  $("zoom-note").textContent = "";
+  const legend = $(`panel-${part}`).querySelector(".legend").cloneNode(true);
+  legend.querySelector(".enlarge").remove();
+  for (const el of legend.querySelectorAll("[id]")) el.removeAttribute("id");
+  $("zoom-legend").replaceChildren(legend);
+  // A modal dialog covers the rest of the page, so the hover card goes in it.
+  zoom.append(tip);
+  zoom.showModal();
+  drawZoom();
+  showFound();
+}
+
+// Also runs when Escape closes the view.
+function closeZoom() {
+  if (!zoomPart) return;
+  zoomPart = "";
+  if (zoom.open) zoom.close();
+  help.before(tip);
+  zoomPlot.replaceChildren();
+  $("zoom-legend").replaceChildren();
+  showFound();
+}
+
+for (const button of views.querySelectorAll(".enlarge")) {
+  button.addEventListener("click", () => openZoom(button.dataset.part));
+}
+zoom.addEventListener("close", closeZoom);
+$("zoom-close").addEventListener("click", closeZoom);
+$("zoom-out").addEventListener("click", () => setZoom(zoomAt - 1));
+$("zoom-in").addEventListener("click", () => setZoom(zoomAt + 1));
+$("zoom-fit").addEventListener("click", () => setZoom(0));
+
+// Ctrl or Cmd with the wheel zooms about the pointer, one step at a time. A
+// plain wheel scrolls as usual.
+zoomScroll.addEventListener("wheel", (event) => {
+  if (!event.ctrlKey && !event.metaKey) return;
+  event.preventDefault();
+  if (event.deltaY === 0 || event.timeStamp - zoomTime < 250) return;
+  zoomTime = event.timeStamp;
+  setZoom(zoomAt + (event.deltaY < 0 ? 1 : -1), event.clientX - zoomScroll.getBoundingClientRect().left);
+}, { passive: false });
+
+// The enlarged chart follows the window's width.
+let zoomResize = 0;
+addEventListener("resize", () => {
+  clearTimeout(zoomResize);
+  zoomResize = setTimeout(() => {
+    if (!zoom.open) return;
+    drawZoom();
+    showFound();
+  }, 120);
+});
 
 // ----------------------------------------------------------------- start --
 
