@@ -1,43 +1,53 @@
 # How to read Cube curve
 
-Cube curve shows how far apart the cards of the Powered Cube are, and how sure the data is about each card. This page explains what to look for in each chart, and the statistical choices behind it.
+We built this page to answer one question about the Powered Cube: how far apart are the cards, and how much of that distance can we trust? This note records what each chart shows, what to look for in it, and the statistical choices we made, with the trade-off of each.
 
 ## Why a ranked list misleads
 
-A rank keeps the order of the cards and drops the distance between them. The distance is what a drafter needs.
+A ranked list is an ordinal scale. It records which card is ahead and discards the interval between cards, and the interval is the quantity a drafter acts on. The step from 1st to 2nd in a colour can be three points of win rate while the step from 30th to 31st is a hundredth of a point, and a list draws both as one row.
 
-- **Equal steps that are unequal:** rank 1 to rank 2 looks the same as rank 30 to rank 31. In one colour, the first step can be 3 points of win rate and a step in the middle can be 0.01 points.
-- **Chance sorted as fact:** a win rate from a few thousand games is off by about 1 point in either direction. A list puts two cards that are 0.2 points apart in a fixed order, and that order can reverse next week.
-- **What the page does:** it places each card at its value on an axis, and it draws the uncertainty of each card.
+A list also sorts noise. Near a 55% win rate, 2,500 independent games give a standard error of about one point. Most adjacent cards in the middle of a colour differ by less than that, so their order in a list is close to arbitrary and can reverse within a week.
+
+We therefore plot every card at its estimated value on an interval scale, and we draw the uncertainty of each estimate beside it.
 
 [Figure 1: five cards as a ranked list, and the same cards at their win rates. The list hides that A is far ahead and that B to E are nearly equal.]
 
 ## The four measures
 
-| Measure | What it counts | Use it to ask |
+| Measure | Definition | The question it answers |
 |---|---|---|
 | Win rate in hand | Games won, out of the games where the card was in the opening hand or drawn later | How do decks do when they draw this card? |
 | Win rate in deck | Games won, out of the games where the card was in the main deck | How do the decks that play this card do? |
 | Main deck rate | Games with the card in the main deck, out of the games where it was in the main deck or the sideboard | Do drafters who take it play it? |
-| Average pick position | The average pick number at which drafters took the card. Lower is earlier. | How early does it usually go? |
+| Average pick position | The mean pick number at which drafters took the card. Lower is earlier. | How early does it usually go? |
 
-- **Smallest sample:** each rate needs 200 games of the kind that it counts. The pick position needs 50 picks. The "Cards" figure says how many cards were left out.
-- **A win rate measures more than the card:** it measures the card together with the decks and the players that use it. A cheap white creature can score high because white aggressive decks win.
-- **The players:** the results describe drafts that 17lands users recorded. Those users are not a random sample of Arena players.
-- **Compare the two win rates** to find cards that deserve a closer look. A card that wins more in hand than in deck does well when drawn. Deck choice and the turn on which a card is drawn both affect the difference, so treat it as a question to examine and not as a verdict.
-- **Decks** limits the game results to decks of one colour pair, so a card is compared inside the decks that play it. The pick figures still come from all drafts. A colour pair has fewer games, so more cards are left out and the ranges are wider. The deck data covers the last two weeks.
+We chart a card only when it has 200 games of the kind that the measure counts, or 50 picks for the pick position. The "Cards" figure reports how many cards that rule left out.
+
+Three cautions apply to every win rate here.
+
+- **Confounding:** a win rate measures the card together with the decks and the players that use it. A cheap white creature can score high because white aggressive decks win. We cannot separate the two with this data.
+- **Selection:** the games come from 17lands users, who are not a random sample of Arena players.
+- **Two rates, two populations:** win rate in hand and win rate in deck count different sets of games. A large difference between them marks a card worth a closer look. It is not by itself evidence of what drawing the card causes.
+
+The "Decks" choice restricts the game results to decks of one colour pair, which compares a card with the other cards of the decks that play it. The cost is sample size: more cards fall under 200 games and the ranges widen. Pick positions still come from all drafts, and the deck data covers the last two weeks only.
 
 ## The adjustment for sample size
 
-A win rate from few games is mostly chance, so the highest and lowest win rates in a list belong too often to the cards with the fewest games. The adjustment moves each card toward the rate of all cards together, and a card with few games moves further.
+The extreme values in any table of rates belong disproportionately to the smallest samples, because a small sample varies more. Left alone, the top and bottom of each chart would be partly a list of the cards with the fewest games.
 
-The method is empirical Bayes shrinkage. It has three steps:
+We correct for this with empirical Bayes shrinkage. Let card i have measured rate pᵢ from nᵢ games, for each of the K cards with enough games.
 
-1. **Find the centre:** the win rate of all cards together, where a card with more games counts for more.
-2. **Estimate the true spread:** measure how much the win rates differ between cards. Subtract the amount that chance alone would cause with these numbers of games. The rest is an estimate of how much the cards truly differ.
-3. **Give each card a share:** each card keeps a share of its distance from the centre. The share is the true spread divided by the true spread plus the card's own chance error (both as variances, which are spreads squared). More games mean a smaller chance error and a larger share.
+    centre             μ   = Σ nᵢpᵢ / Σ nᵢ          (all wins over all games)
+    sampling variance  σᵢ² = μ(1 − μ) / nᵢ
+    observed variance  s²  = Σ (pᵢ − μ)² / (K − 1)
+    variance between   τ²  = max(0, s² − Σ σᵢ² / K)
+    share kept         Bᵢ  = τ² / (τ² + σᵢ²)
+    adjusted rate      θᵢ  = μ + Bᵢ (pᵢ − μ)
+    likely range       θᵢ ± 1.645 √(Bᵢ σᵢ²), kept inside 0% to 100%
 
-Example: the centre is 55%, and the true spread between cards is 2.8 points (one standard deviation).
+In words: the variance that we observe between cards is the true variance plus the average sampling variance, so we subtract the second to estimate the first. Each card then keeps the share Bᵢ of its distance from the centre. A card with many games has a small σᵢ² and keeps nearly all of it.
+
+Worked example, with μ = 55% and τ = 2.8 points:
 
 | Card | Measured | Games | Share kept | Adjusted | Likely range |
 |---|---|---|---|---|---|
@@ -46,60 +56,94 @@ Example: the centre is 55%, and the true spread between cards is 2.8 points (one
 
 [Figure 2: cards A and B have the same measured win rate. The adjustment moves A, with 200 games, most of the way to the centre. It moves B, with 5,000 games, very little.]
 
-- **Likely range:** an approximate range that holds the card's true value 9 times in 10, after the adjustment. The "Uncertainty per card" figure is the average half-width of the ranges on screen.
-- **Same value in every view:** the adjustment uses every card with enough games, so a card has the same adjusted value whichever colour is on screen.
-- **Why a cutoff or an error bar alone is not enough:** a higher minimum number of games hides more cards and leaves the other small samples uncorrected. An error bar shows the uncertainty, but the dot stays at a measured value that is too extreme, and the rank order follows the dot.
-- **Limit, linked games:** the method treats each game as independent. Games from one draft share a deck, so the ranges are probably too narrow.
-- **Limit, one centre:** every card moves toward the same centre. A kind of card with a different true average, such as cheap mana artifacts, moves slightly the wrong way.
-- **Limit, estimated inputs:** the centre and the true spread are estimates. The ranges leave out the uncertainty in them.
-- **Switch it off** to see the measured values. The pick position has no adjustment.
+The likely range uses 1.645 standard deviations, which is a nominal 90% interval under a normal approximation and this model. The "Uncertainty per card" figure is the mean half-width of the ranges on screen. We estimate μ and τ² from every card with enough games, before the colour filter, so a card has the same adjusted value whichever colour is on screen.
+
+We considered two simpler treatments and rejected both.
+
+- **A higher minimum sample** hides more cards and leaves the remaining small samples uncorrected.
+- **An error bar on the measured rate** reports the uncertainty honestly, but the dot stays at a value that is too extreme, and every rank and tier follows the dot.
+
+The model has three limits that we know of.
+
+- **Independence:** it treats each game as an independent trial. Games from one draft share a deck, so the ranges that we draw are probably too narrow.
+- **One prior:** every card shrinks toward the same centre. A class of cards with a different true mean, such as cheap mana artifacts, shrinks slightly the wrong way.
+- **Plug-in estimates:** the ranges treat μ and τ² as known. They leave out the uncertainty in both.
+
+The checkbox switches the adjustment off, and the range then becomes the plain interval pᵢ ± 1.645 √(pᵢ(1 − pᵢ)/nᵢ). The pick position has no adjustment and no range.
 
 ## Spread: which cards are alike
 
-Each card is a dot at its value, with better values on the right. Dots with nearly the same value stack so that you can see each one.
+Each card is a dot at its value, with better values to the right. We raise nearby dots until they clear each other, so the height of a stack shows how many cards share a value.
 
-- **Solid curve:** a smooth curve of where the cards bunch up (a kernel density estimate). It uses half the usual smoothing width so that small groups show. A small peak can also be noise.
-- **Dashed curve:** the bell curve with the same average and spread as the cards. It is a reference. The tiers do not use it.
-- **Look for a separate peak with a dip beside it,** most often at the strong end. It suggests a group of cards above the rest. Check the ranges of those cards in Rank before you rely on it.
-- **Look for empty stretches:** a wide empty stretch is a step in value. A stretch narrower than the "Uncertainty per card" figure can close with more games.
-- **Read the axis before you compare colours:** the axis fits the cards on screen, so the same width on screen can be 3 points in one colour and 8 points in another. "Card spread" gives the width as a number.
+The solid curve is a kernel density estimate with a Gaussian kernel. We set its bandwidth to half of Silverman's rule, h = 0.5 × 0.9 s K^(−1/5), where K is the number of cards on screen and s is the standard deviation of their values. The full rule is tuned for a single bell-shaped group and smooths away the small groups that we want to see. The trade-off is that a narrow bandwidth also draws peaks that are only noise.
+
+The dashed curve is the normal density with the same mean and standard deviation as the cards. It is a reference only. We do not use it to grade cards, because the strong end of a cube colour often has a longer tail than a normal curve allows.
+
+What to read:
+
+- **A separate peak with a dip beside it,** usually at the strong end, suggests a group of cards above the rest. Confirm it against the ranges in the Rank view.
+- **An empty stretch** is a step in value. A stretch narrower than the "Uncertainty per card" figure can close with more games.
+- **The axis** fits the cards on screen. The same width on screen can be 3 points in one colour and 8 in another, so compare colours by the "Card spread" figure, which is the standard deviation of the values on screen.
 
 ## Rank: how much each step down costs
 
-The cards are in rank order from left to right, and the height is the value.
+The cards are in rank order from left to right, and the height is the value. The slope of this curve is the cost of one step down.
 
-- **Steep part:** each step down costs more of the chosen measure. The order matters most here.
-- **Flat part:** the cards are close in value. Give more weight to what your deck needs.
-- **Thin vertical line:** the likely range of the card. When two ranges overlap for most of their length, the data does not separate the two cards well. The pick position has no range lines.
-- **The gap figures** compare the two named ranks: 1st to 10th and 10th to 30th, or 1st to 5th and 5th to 10th when fewer than 30 cards are on screen. A small first gap means a flat top. A large first gap means a few cards far ahead.
+- **A steep part** means that each step costs more of the chosen measure. The order matters most here.
+- **A flat part** means that the cards are close in value, and deck fit deserves more weight than rank.
+- **The thin vertical line** through a dot is its likely range. Two cards whose ranges overlap for most of their length are not well separated by the data. Overlap is a visual guide and not a formal test; the tier lines apply the test.
+- **The gap figures** give the same slope as numbers: 1st to 10th and 10th to 30th, or 1st to 5th and 5th to 10th when fewer than 30 cards are on screen.
 
 ## Tiers
 
-The page splits the cards on screen into tiers so that the cards inside each tier are as close together as possible. The method is Jenks natural breaks: of all possible sets of cuts, it finds the set with the least total squared distance from each card to the average of its own tier.
+We cut tiers with Jenks natural breaks. With the cards on screen sorted by their plotted value xᵢ, we choose the cuts for k tiers that minimise
 
-- **Cuts follow the data:** a cut at a fixed rank, such as the top ten, can split cards with nearly the same value. Letter grades at fixed distances from the average have the same problem.
-- **A cut is not always a gap:** the method always makes the number of tiers that you ask for, also when the cards do not separate. The line style says which case you have.
-- **Solid line, a clear break:** the difference between the two cards beside the line is larger than the 9-in-10 margin of error of that difference.
-- **Dotted line, a soft break:** the difference is inside that margin, so more games could swap the two cards. Most lines in the middle of a colour are soft.
-- **Change the number of tiers:** the data does not say that five is correct. A boundary that stays in place from 4 to 6 tiers depends less on your choice.
-- **Tiers belong to the view:** tier 1 of red and tier 1 of all cards are different groups.
+    Σ over tiers  Σ over cards in the tier  (xᵢ − mean of the tier)²
+
+This is the one-dimensional k-means objective over runs of neighbouring cards. We solve it exactly by dynamic programming, so the result does not depend on a starting point. We prefer it to cuts at fixed ranks and to letter grades at fixed distances from the mean, because both of those place boundaries without regard to where the cards separate, and can split a group of near-equal cards.
+
+The method has a cost: it always returns k tiers, also when the cards do not separate into k groups. We therefore test each boundary. For the two cards a and b beside it,
+
+    clear break  when  |xa − xb| > 1.645 √(sa² + sb²)
+
+where x is the plotted value and s is its standard error under the model. A solid line marks a clear break. A dotted line marks a soft break, where the difference is inside the 90% margin of error and more games could swap the two cards. The test treats the two errors as independent. For an average pick position a from n picks, which has no likely range, we use the rough standard error s = √(14 q(1 − q) / n) with q = (a − 1)/14, kept between 0.05 and 0.95.
+
+What to read:
+
+- **Most boundaries in the middle of a colour are soft.** Treat the tiers there as a guide to groups, and read the distance on the axis.
+- **Change the number of tiers.** The data does not say that five is correct. A boundary that stays in place from 4 to 6 tiers depends less on our choice.
+- **Tiers belong to the view.** Tier 1 of red and tier 1 of all cards are different groups.
 
 [Figure 3: twelve cards in three groups. Cuts after every fourth card split the middle group. Natural breaks cut where the cards separate.]
 
 ## Picks against results
 
-Each card is placed by its average pick position (across) and by the chosen measure (up). When the measure is the pick position, the chart shows the win rate in hand. A card needs 50 picks and 200 games to appear.
+Each card is placed by its average pick position (across) and by the chosen measure (up). When the measure is the pick position itself, the vertical axis is the win rate in hand. A card needs 50 picks and 200 games to appear.
 
-- **The line:** the typical result of a card taken at that point. For each point, it is a straight line fitted to the cards with nearby pick positions, so it can bend. It uses cards of every colour, also when one colour is on screen.
-- **Above the line:** the card has a better result than cards that go at the same point of the draft. Drafters may undervalue it.
-- **Below the line:** the card has a worse result than cards that go at the same point. Drafters may overvalue it, or the card is strong only in the right deck: its average includes the drafters who took it and could not use it.
-- **Before you change your pick order,** check the card's sample and range in the hover card. The distance from the line does not say that the card will still be there later. The wheel chart gives an estimate of that.
+The line is a local linear regression. At each pick position x, we fit a straight line by weighted least squares, with weights
+
+    wᵢ = exp(−(xᵢ − x)² / 2h²),   h = max(0.5, 1.5 × 0.9 s K^(−1/5)) picks
+
+and take the fitted value at x. Here s is the standard deviation of the K average pick positions. We chose it over one straight line through all cards because the relation bends: results fall quickly over the first picks and slowly after. We fit it to every charted card of the cube, also when one colour is on screen, so that the line means the same thing in every view.
+
+What to read:
+
+- **A card above the line** has a better result than the cards that go at the same point of the draft. Drafters may undervalue it.
+- **A card below the line** has a worse result than its pick position predicts. Drafters may overvalue it, or the card is strong only in the right deck, and its mean includes the drafters who took it and could not use it.
+- **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The chart also cannot say whether a card will still be there later. The wheel chart estimates that.
 
 ## Chance it wheels
 
-A card wheels when you see it, take another card, and find it still in the pack eight picks later. A pack has 15 cards and a pod has eight drafters, so only picks 1 to 7 can wheel.
+A card wheels when you see it, take another card, and find it still in the pack eight picks later. With 15 cards in a pack and eight drafters in a pod, only picks 1 to 7 can wheel.
 
-- **Read it at the pick where you see the card.** If your deck needs the card, weigh that chance against taking it now.
-- **An estimate:** the live data has no count of wheels. The page estimates the chance from the card's average pick position, with a separate curve for each of the seven picks.
-- **Fitted to real drafts:** the curves were fitted to 48,152 drafts of the 2025 Powered Cube in the 17lands public records. In those drafts, the estimate was within about 3 points of the real rate for the middle card and within about 8 points for 9 cards in 10. The largest error for one card was 15 points.
-- **Limits:** two cards with the same average pick position get the same estimate, also when one of them goes late in most pods and early in a few. The accuracy in the current cube can differ.
+The live data has no count of wheels, so we estimate the chance from the card's average pick position a, with one logistic curve for each pick k:
+
+    P(wheel | seen at pick k) = 1 / (1 + exp(−(βₖ + γₖ a)))
+
+We fitted the seven pairs of constants to observed wheels in 48,152 drafts of the 2025 Powered Cube, from the 17lands public records. On those drafts the median absolute error was about 3 points, 9 cards in 10 were within about 8 points, and the largest error for one card was 15 points.
+
+We first tried a model with no fitted constants, in which each other card in the pack is taken ahead of this one with a fixed chance. It was far too steep: at pick 5 it gave 11% where the observed rate was 30%. We dropped it.
+
+The estimate has two limits. Two cards with the same average pick position get the same curve, also when one of them goes late in most pods and early in a few. And the constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ.
+
+Read the chart at the pick where you see the card. If your deck needs it, weigh that chance against taking it now.

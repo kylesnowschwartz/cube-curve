@@ -1,6 +1,7 @@
 """Turns docs/guide.md (a small subset of Markdown) into web/guide.html.
 
 A line "[Figure n: caption]" becomes the drawing n below, with example values.
+Lines indented by four spaces become a block of formulas.
 """
 import html
 import re
@@ -40,7 +41,7 @@ def fig2():
     for t in range(52, 63, 2):
         s.append(f'<line class="ax" x1="{x(t, lo, hi)}" y1="126" x2="{x(t, lo, hi)}" y2="131"/><text class="mid" x="{x(t, lo, hi)}" y="146">{t}%</text>')
     a = x(55, lo, hi)
-    s.append(f'<line class="avg" x1="{a}" y1="22" x2="{a}" y2="126"/><text class="mid" x="{a}" y="14">average 55%</text>')
+    s.append(f'<line class="avg" x1="{a}" y1="22" x2="{a}" y2="126"/><text class="mid" x="{a}" y="14">centre 55%</text>')
     for label, y, adj, r0, r1 in [("A: 200 games", 52, 56.9, 53.3, 60.5), ("B: 5,000 games", 96, 59.7, 58.6, 60.8)]:
         m = x(60, lo, hi)
         s.append(f'<text class="lab" x="20" y="{y + 4}">{label}</text>')
@@ -100,6 +101,12 @@ while i < len(lines):
         n, caption = re.match(r"\[Figure (\d+): (.*)\]$", line).groups()
         body.append(f'<figure class="fig">{FIGURES[n]()}<figcaption>{inline(caption[0].upper() + caption[1:])} The values are examples.</figcaption></figure>')
         i += 1
+    elif line.startswith("    "):
+        rows = []
+        while i < len(lines) and lines[i].startswith("    "):
+            rows.append(html.escape(lines[i][4:], quote=False))
+            i += 1
+        body.append('<pre class="math">' + "\n".join(rows) + "</pre>")
     elif line.startswith("|"):
         rows = []
         while i < len(lines) and lines[i].startswith("|"):

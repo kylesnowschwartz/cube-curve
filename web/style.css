@@ -257,3 +257,7 @@ header { position: relative; }
 .fig text.cap { font-weight: 600; }
 .fig text.num { fill: var(--ink-2); text-anchor: end; }
 @media (max-width: 540px) { .guide .toc ol { columns: 1; } }
+.guide pre.math {
+  margin: 0 0 12px; padding: 10px 14px; overflow-x: auto; background: var(--wash); border-radius: 8px;
+  font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink);
+}
