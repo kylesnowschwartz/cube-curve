@@ -4,9 +4,20 @@ Run `blood guide` for syntax and laws, `blood guide std` for the standard librar
 Run `just test` after edits, and `just build` before looking at the page (`just serve`).
 
 Data: `just fetch` reads the live card data of the 17lands site (`scripts/fetch-live.sh`), which Kyle chose on
-2027-01-01 because the public datasets hold only an older cube list. 17lands marks the live data as for use on
-17Lands.com only. Keep it on this machine: never commit `data/` or `web/data/`, never publish the page with that
-data in it, and keep the download to the 15 requests of the script per run. `just fetch-public` uses the public datasets.
+2027-01-01 because the public datasets hold only an older cube list. The data files
+carry the notice "This data is only for use on 17Lands.com". The 17lands usage guidelines
+(https://www.17lands.com/usage_guidelines, read 2027-01-01) are the fuller rule, and they allow a site or tool that
+builds on the card data under these conditions:
+
+- Cite 17Lands (capital L) with a link to the Card Data page, clearly visible at the top of the page, with no
+  suggestion that 17Lands endorses the page.
+- Show no data of a cube run before its 7th day on Arena (12th day for a normal set).
+- 17lands discourages automated requests to its API without explicit permission. Keep the download to the 15
+  requests of the script per run, run it by hand, and get permission (their Discord) before any scheduled download.
+- 17lands can ask anyone to stop.
+
+The terms of service have not been read. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
+datasets (CC BY 4.0).
 
 ## Page design
 

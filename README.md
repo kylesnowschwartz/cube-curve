@@ -61,8 +61,9 @@ The page has one row of choices and four tabs.
 ## Limits
 
 - `just fetch` reads the card data of the [17lands](https://www.17lands.com)
-  site for the current cube. 17lands marks that data as for use on its own
-  site only. Keep it on your machine, and do not publish the page with it.
+  site for the current cube. The [17Lands usage guidelines](https://www.17lands.com/usage_guidelines)
+  apply: cite 17Lands at the top of the page, show no cube data before the
+  7th day of a run, and get permission before any scheduled download.
 - The chance to wheel is an estimate from the card's average pick position.
   It is not a count of real wheels in the current cube.
 - `just fetch-public` uses the [17lands public datasets](https://www.17lands.com/public_datasets)

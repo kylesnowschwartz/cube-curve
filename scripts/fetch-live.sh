@@ -2,9 +2,10 @@
 # Download the current Powered Cube card data from the 17lands site into
 # data/live/, then turn it into the small files that the page loads.
 #
-# CAUTION: keep this data on this machine. 17lands marks it as for use on
-# 17Lands.com only; the data it permits elsewhere is the public datasets
-# (scripts/fetch-data.sh). Do not publish the page with this data in it.
+# CAUTION: run this by hand, not on a schedule. The 17Lands usage guidelines
+# (https://www.17lands.com/usage_guidelines) discourage automated requests
+# without permission. A page that shows this data must cite 17Lands at its top
+# and must not show a cube run before its 7th day.
 #
 # The script makes 15 requests, with a pause between them: the five choices of
 # dates (last week, last two weeks, the latest run, the last two
