@@ -41,6 +41,9 @@ The page has one row of choices and four tabs.
 - "Find a card" marks a card by name in the open tab.
 - The hover card shows the card's picture, its figures, and its chance to
   wheel for each pick at which you can see it.
+- The page has three zones: "Showing" (the choices), "At a glance" (the
+  figures) and the views. In a window of 1,400 px or wider, the choices are
+  a column on the left.
 - A "?" button beside a choice or a figure shows what it means. Each chart
   has a closed "How to read this" block.
 - [docs/method.md](docs/method.md) explains the adjustment for sample size,

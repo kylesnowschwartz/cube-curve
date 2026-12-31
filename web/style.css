@@ -52,44 +52,85 @@ h2 { font-size: 15px; margin: 0 0 2px; }
 .sub { color: var(--ink-2); margin: 0 0 8px; max-width: 78ch; }
 a { color: inherit; }
 
-.filters { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 18px 0 16px; }
-.filters label, .filters legend { display: grid; gap: 4px; color: var(--ink-2); font-size: 12px; padding: 0; }
+/* Three zones: what the page shows, the figures, and the views. One look for
+   one job: a picker has a border and a fill, a tab is an underlined word,
+   and a figure has neither. */
+.zone-name { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; margin: 0 0 8px; }
+.showing { background: var(--wash); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px 14px; margin: 18px 0 20px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 0; }
+.filters label, .filters legend { display: grid; gap: 4px; color: var(--ink); font-weight: 600; font-size: 12px; padding: 0; }
 .filters fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
 .filters select {
-  font: inherit; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; height: 32px;
+  font: inherit; font-weight: 400; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--ink-2); border-radius: 6px; padding: 5px 8px; height: 34px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.06);
 }
-.filters .check { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; height: 32px; }
-.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.filters select:disabled { opacity: 0.5; cursor: default; }
+.checkrow { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.filters .check { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+
+/* The card colours: one chip each, with the colour's dot. */
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg label { display: block; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg span { display: block; padding: 0 10px; line-height: 30px; color: var(--ink); font-size: 13px; cursor: pointer; }
-.seg span:hover { background: var(--wash); }
-.seg input:checked + span { background: var(--ink); color: var(--surface); }
-.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+.seg span {
+  display: flex; align-items: center; gap: 6px; padding: 0 11px 0 9px; line-height: 28px; cursor: pointer;
+  color: var(--ink); font-size: 13px; font-weight: 400; background: var(--surface); border: 1px solid var(--axis); border-radius: 16px;
+}
+.seg span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--edge); flex: none; }
+.seg input[value="0"] + span::before { display: none; }
+.seg input[value="0"] + span { padding-left: 11px; }
+.seg input[value="1"] + span::before { background: var(--cW); }
+.seg input[value="2"] + span::before { background: var(--cU); }
+.seg input[value="3"] + span::before { background: var(--cB); }
+.seg input[value="4"] + span::before { background: var(--cR); }
+.seg input[value="5"] + span::before { background: var(--cG); }
+.seg input[value="6"] + span::before { background: linear-gradient(90deg, var(--cW) 50%, var(--cR) 50%); }
+.seg input[value="7"] + span::before { background: var(--cC); }
+.seg input[value="8"] + span::before { background: var(--cC); border-radius: 2px; }
+.seg span:hover { border-color: var(--ink-2); }
+.seg input:checked + span { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; align-content: start; }
+.glance { margin-bottom: 22px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 0; }
+.stat { display: grid; gap: 2px; align-content: start; padding: 0 14px; border-left: 2px solid var(--grid); }
 .stat .k { color: var(--ink-2); font-size: 12px; }
 .stat .v { font-size: 22px; font-weight: 600; }
 .stat .d { color: var(--ink-2); font-size: 12px; }
 
-.viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0 8px; }
-.tabs { display: flex; flex-wrap: wrap; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; background: var(--surface); }
-.tabs button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0 14px; line-height: 32px; cursor: pointer; }
-.tabs button:hover { background: var(--wash); }
-.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+/* The views: tabs on the top edge of one panel. */
+.views { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 0 16px; border-bottom: 1px solid var(--grid); }
+.tabs { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.tabs button {
+  font: inherit; color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; padding: 0 12px; line-height: 44px; cursor: pointer;
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.find { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.find { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; margin-left: auto; padding: 5px 0; }
 .find input {
   font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); width: 220px;
   border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; height: 34px;
 }
 .find input:focus-visible, .filters select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .find-note { color: var(--ink-2); font-size: 12px; min-width: 9ch; }
-.legend.colours { margin: 0 0 10px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
+.legend.colours { margin: 0; padding: 12px 18px 0; }
+.card { padding: 10px 18px 16px; }
 .card[hidden] { display: none; }
+
+/* A wide window has room beside the charts: the pickers go in a left column. */
+@media (min-width: 1400px) {
+  main { max-width: 1380px; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+  .showing { position: sticky; top: 16px; margin: 0; padding: 14px 16px 16px; }
+  .filters { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; }
+  .filters select { width: 100%; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; }
+  .seg label:first-child { grid-column: 1 / -1; }
+}
 .plot { margin-top: 10px; transition: opacity 120ms; }
 .plot svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); font-size: 12px; margin: 0; }
@@ -172,7 +213,6 @@ footer { margin-top: 18px; font-size: 12px; }
 }
 .help:hover, .help[aria-describedby] { color: var(--ink); border-color: var(--ink-2); }
 .help:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.filters > .help { align-self: end; margin: 0 0 8px -10px; }
 .help-text {
   position: fixed; z-index: 30; max-width: 280px; padding: 8px 10px; border-radius: 8px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--axis);

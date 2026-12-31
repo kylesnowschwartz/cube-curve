@@ -7,3 +7,18 @@ Data: `just fetch` reads the live card data of the 17lands site (`scripts/fetch-
 2027-01-01 because the public datasets hold only an older cube list. 17lands marks the live data as for use on
 17Lands.com only. Keep it on this machine: never commit `data/` or `web/data/`, never publish the page with that
 data in it, and keep the download to the 12 requests of the script per run. `just fetch-public` uses the public datasets.
+
+## Page design
+
+Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
+
+- One look for one job. A choice that changes the data has a border and a
+  fill, and it is in the "Showing" zone. A view tab is an underlined word on
+  the top edge of the views panel. A figure has no box.
+- The page has three zones: "Showing", "At a glance" and the views. Below
+  1,400 px the zones are in one column. From 1,400 px, "Showing" is a column
+  on the left.
+- An item is in the zone that it acts on: the search and the colour key are
+  in the views panel.
+- Explanations are not in view by default. They go in a "?" help button or
+  in the closed "How to read this" block of a chart.

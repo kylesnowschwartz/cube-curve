@@ -13,6 +13,9 @@
     <p id="source" class="sub">Loading the card data.</p>
   </header>
 
+  <div class="layout">
+  <section class="zone showing" aria-labelledby="zone-showing">
+  <h2 class="zone-name" id="zone-showing">Showing</h2>
   <form id="filters" class="filters" aria-label="What the charts show">
     <label>Dates
       <select name="window">
@@ -62,11 +65,19 @@
         <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option>
       </select>
     </label>
+    <div class="checkrow">
     <label class="check"><input type="checkbox" name="adjusted" checked> Adjust for sample size</label>
     <button type="button" class="help" aria-label="About: Adjust for sample size" data-help="Moves each rate toward the average of all cards. A card with few games moves far; a card with many games hardly moves.">?</button>
+    </div>
   </form>
+  </section>
 
+  <div class="maincol">
+
+  <div class="zone glance">
+  <h2 class="zone-name">At a glance</h2>
   <section id="summary" class="stats" aria-label="Summary"></section>
+  </div>
 
   <div id="views" class="views">
     <div class="viewbar">
@@ -135,6 +146,9 @@
     <section class="card" id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
       <div class="scroll"><table id="table"></table></div>
     </section>
+  </div>
+
+  </div>
   </div>
 
   <footer class="sub">
