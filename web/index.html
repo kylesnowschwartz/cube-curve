@@ -99,7 +99,7 @@
     </label>
     <div class="checkrow">
     <label class="check"><input type="checkbox" name="adjusted" checked> Adjust for sample size</label>
-    <button type="button" class="help" aria-label="About: Adjust for sample size" data-help="Moves each rate toward the average of all cards. A card with few games moves far; a card with many games hardly moves.">?</button>
+    <button type="button" class="help" aria-label="About: Adjust for sample size" data-help="On (the default): each rate moves toward the average of all cards, because a rate from few games is partly luck.&#10;&#10;adjusted = average + B × (measured − average)&#10;B = τ² / (τ² + σ²)&#10;&#10;τ² is how much the cards truly differ. σ² is the card's own chance error, which shrinks as its games grow. So B is near 1 for a card with many games, and the card hardly moves.&#10;&#10;Example, with an average of 55%: 60% from 200 games becomes 56.9%. 60% from 5,000 games becomes 59.7%.&#10;&#10;Leave it on to rank or compare cards. Turn it off only to see the raw rates, for example to check a figure against 17lands.">?</button>
     </div>
   </form>
   </section>

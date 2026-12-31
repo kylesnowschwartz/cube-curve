@@ -214,7 +214,7 @@ footer { margin-top: 18px; font-size: 12px; }
 .help:hover, .help[aria-describedby] { color: var(--ink); border-color: var(--ink-2); }
 .help:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .help-text {
-  position: fixed; z-index: 30; max-width: 280px; padding: 8px 10px; border-radius: 8px;
+  position: fixed; z-index: 30; max-width: 340px; white-space: pre-line; padding: 8px 10px; border-radius: 8px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); font-size: 12px; line-height: 1.4;
 }
