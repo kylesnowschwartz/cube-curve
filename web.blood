@@ -3,7 +3,9 @@
 namespace cubecurve
 
 /// Which part of the page `cc_render` writes.
-priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32) -> str {
+priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32, card: u64) -> str {
+    if part == 4 { return cubecurve.chart.pick_chart(snap, o) }
+    if part == 5 { return cubecurve.chart.wheel_chart(snap, card) }
     let view = cubecurve.chart.build(snap, o)
     match part {
         0 => cubecurve.chart.summary(snap, o, view),
@@ -16,12 +18,17 @@ priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, pa
 /// Writes one part of the page into `out` and returns its length in bytes.
 ///
 /// `part` is 0 for the summary figures, 1 for the spread chart, 2 for the rank
-/// chart and 3 for the table. When the text is longer than `out`, nothing is
-/// written and the page must call again with a buffer of the returned length.
-/// Returns 0 when `data` is not a snapshot file.
+/// chart, 3 for the table, 4 for the chart of pick position against results
+/// and 5 for the wheel chart of one card. `card` is that card's position in
+/// the data file; the other parts ignore it.
+///
+/// Returns the length plus one, so that 0 can mean that `data` is not a
+/// snapshot file. When the text is longer than `out`, nothing is written and
+/// the page must call again with a larger buffer.
 @export("cc_render")
 pub fn cc_render(
-    data: [u8], measure: u32, group: u32, tiers: u32, adjusted: u32, width: u32, part: u32, mut out: [u8],
+    data: [u8], measure: u32, group: u32, tiers: u32, adjusted: u32, width: u32, part: u32, card: u32,
+    mut out: [u8],
 ) -> u32 {
     let snap = try { cubecurve.cards.parse(data)? } catch { std.json.Bad { .. } => return 0 }
     let o = cubecurve.chart.Options {
@@ -31,10 +38,10 @@ pub fn cc_render(
         adjusted: adjusted != 0,
         width: width.to_f64(),
     }
-    let text = part_text(snap, o, part)
+    let text = part_text(snap, o, part, card.to_u64())
     let n = text.len()
     if n <= out.len() {
         for i in 0..n { out[i] = text.byte(i) }
     }
-    n.to_u32()
+    n.to_u32() + 1
 }

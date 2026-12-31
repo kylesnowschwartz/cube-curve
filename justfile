@@ -15,6 +15,10 @@ fetch:
 fetch-public:
     scripts/fetch-data.sh
 
+# Count real wheels in the public draft records and fit the wheel estimate (needs fetch-public).
+wheel-check:
+    python3 -I scripts/wheel_check.py
+
 # Count the downloaded dataset again, without a new download.
 summarize:
     python3 -I scripts/summarize.py

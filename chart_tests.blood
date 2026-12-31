@@ -156,3 +156,48 @@ test "one card alone still draws" {
     assert spread_chart(snap, o, v).contains("Blue One")
     assert rank_chart(snap, o, v).contains("Blue One")
 }
+
+test "a boundary between two close cards is soft, and one across a gap is clear" {
+    // With five tiers each red card is its own tier.
+    let v = build(sample(), Options { measure: .HandWinRate, group: 4, tiers: 5 })
+    assert v.firm.len() == 5
+    assert v.firm[0]
+    assert !v.firm[1]
+    assert v.firm[2]
+    assert !v.firm[3]
+    assert v.firm[4]
+    let chart = rank_chart(sample(), Options { measure: .HandWinRate, group: 4, tiers: 5 }, v)
+    assert chart.contains("class=\"cut\"")
+    assert chart.contains("class=\"cut soft\"")
+}
+
+test "the pick chart draws the group's cards and a line, and names the furthest" {
+    let chart = pick_chart(sample(), red(.HandWinRate))
+    assert chart.split("class=\"dot\"").len() == 6
+    assert chart.split("class=\"hit\"").len() == 6
+    assert chart.contains("class=\"curve\"")
+    assert chart.contains("Minsc &amp; Boo, &lt;Timeless&gt;")
+    assert !chart.contains("<Timeless>")
+    assert !chart.contains("Few Games")
+}
+
+test "the pick chart sets pick position against the win rate when the measure is pick position" {
+    assert result_measure(red(.PickPosition)) is .HandWinRate
+    assert result_measure(red(.MainDeckRate)) is .MainDeckRate
+    assert pick_chart(sample(), red(.PickPosition)) == pick_chart(sample(), red(.HandWinRate))
+}
+
+test "the wheel chart has one point for each pick, and none for a card with few picks" {
+    let snap = sample()
+    let chart = wheel_chart(snap, 3)
+    assert chart.split("class=\"pt\"").len() == 8
+    assert chart.contains("Chance that Fourth wheels")
+    assert wheel_chart(snap, 5).is_empty()
+    assert wheel_chart(snap, 99).is_empty()
+}
+
+test "a table row carries the average pick for the hover card" {
+    let snap = sample()
+    let rows = table(snap, red(.HandWinRate), build(snap, red(.HandWinRate)))
+    assert rows.contains("data-pick=\"2.00\"")
+}

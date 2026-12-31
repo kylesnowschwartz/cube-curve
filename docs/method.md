@@ -38,6 +38,72 @@ tier are as close together as possible (the Jenks natural breaks method). A
 tier boundary therefore sits at a gap in the data, not at a fixed rank or a
 fixed win rate. The strip along the top of each chart names the tiers.
 
+The line between two tiers shows how far to trust the boundary:
+
+- A solid line is a clear step. The gap between the two cards beside the
+  boundary is larger than the doubt about them (their two 9-in-10 ranges
+  combined).
+- A dotted line is a soft boundary. The two cards beside it are closer than
+  the doubt about them, so more games could swap them. Most boundaries in the
+  middle of a colour are soft: the tiers there are a guide, not a fact.
+
+## Decks
+
+"Decks" counts a card's games only in decks of one colour pair, so a card is
+compared with the other cards of the decks that play it. The pick figures do
+not change: they are from all drafts. A colour pair has fewer games, so more
+cards fall under the 200 games and the likely ranges are wider. The deck files
+cover the last two weeks only.
+
+## Picks against results
+
+Each card is placed by its average pick position (across) and by the chosen
+measure (up). When the measure is the pick position itself, the chart uses
+the win rate with the card in hand.
+
+- The line is the usual result of a card taken at that point. It comes from
+  every card of the cube, also when one colour is on screen. For each point
+  it is a straight line fitted to the cards nearby, so it can bend.
+- A card far above the line does better than the cards that drafters take at
+  the same point: drafters take it too late. A card far below the line is
+  taken too early for its results.
+- The chart names the cards furthest from the line on each side.
+
+## The chance to wheel
+
+A card wheels when you see it in a pack, take another card, and find it still
+in the pack when the pack comes back eight picks later. A pack has 15 cards
+and a pod has eight drafters, so this can happen for picks 1 to 7.
+
+The live card data has no count of wheels. It has the card's average pick
+position. The page estimates the chance from that position alone:
+
+    chance = 1 / (1 + exp(-(base + slope × average pick position)))
+
+There is one `base` and one `slope` for each of the seven picks. They were
+fitted to real wheels in the 17lands public draft records of the 2025 run of
+the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for each pick.
+
+| Seen at pick | Real wheel rate, all cards | Estimate off by, middle card | Estimate off by, 9 cards in 10 |
+|---|---|---|---|
+| 1 | 50% | 2.8 points | 7.0 points or less |
+| 2 | 46% | 2.3 | 5.8 |
+| 3 | 42% | 2.6 | 6.0 |
+| 4 | 36% | 2.9 | 6.5 |
+| 5 | 30% | 3.3 | 7.5 |
+| 6 | 22% | 3.3 | 7.8 |
+| 7 | 13% | 2.5 | 5.8 |
+
+- The largest error for one card was 15 points. The estimate knows only how
+  early a card goes on average. It does not know that, for example, a card
+  for one narrow deck goes late in most pods and early in a few.
+- A simpler model that needs no fitting (each other card in the pack is
+  better with a fixed chance) was far too steep: for a card seen at pick 5 it
+  gave 11% where the real rate was 30%.
+- The constants come from the 2025 card list and drafters. The page applies
+  them to the current cube. `just wheel-check` counts the
+  real wheels again and prints the constants (it needs `just fetch-public`).
+
 ## Dot colours
 
 Each dot has the card's colour identity. A card of several colours is a disc
@@ -56,10 +122,11 @@ land takes the colours of the mana it makes.
 | File | What it holds |
 |---|---|
 | `cards.blood` | The data file's format and the four measures |
-| `stats.blood` | The adjustment, the tier split, the density curve, the dot stacking |
-| `chart.blood` | The summary figures, the two charts (SVG) and the table (HTML) |
+| `stats.blood` | The adjustment, the tier split, the density curve, the dot stacking, the local line, the wheel estimate |
+| `chart.blood` | The summary figures, the three charts and the wheel chart (SVG), and the table (HTML) |
 | `web.blood` | The one function that the page calls |
 | `web/cubecurve.js` | Loads the WebAssembly module and passes bytes in and out |
-| `web/app.js` | The choices and the hover card |
-| `scripts/live.py` | Turns the live 17lands card data into the two files that the page loads |
+| `web/app.js` | The choices, the tabs, the card search and the hover card |
+| `scripts/live.py` | Turns the live 17lands card data into the files that the page loads |
+| `scripts/wheel_check.py` | Counts real wheels in the public draft records, to check and fit the wheel estimate |
 | `scripts/summarize.py` | The same for the 17lands public dataset files |

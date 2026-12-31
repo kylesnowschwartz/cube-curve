@@ -4,7 +4,7 @@
 // writes each part of the page as text. This file only moves bytes in and out
 // of the module's memory.
 
-export const PARTS = { summary: 0, spread: 1, rank: 2, table: 3 };
+export const PARTS = { summary: 0, spread: 1, rank: 2, table: 3, picks: 4, wheel: 5 };
 
 export class Charts {
   #e;
@@ -39,19 +39,22 @@ export class Charts {
 
   /**
    * One part of the page as text, for the reader's choices.
-   * @param {{measure: number, group: number, tiers: number, adjusted: boolean, width: number}} options
+   * @param {{measure: number, group: number, tiers: number, adjusted: boolean, width: number, card?: number}} options
+   *   `card` is the card's position in the data file, for the wheel part
    * @param {number} part one of PARTS
    */
   render(options, part) {
     if (!this.#data.at) throw new Error("cubecurve: no data loaded");
     if (!this.#out.at) this.#alloc(this.#out, 1 << 18);
     for (;;) {
-      const length = this.#e.cc_render(
+      // The module returns the length plus one; 0 means it could not read the data.
+      const answer = this.#e.cc_render(
         this.#data.at, this.#data.size,
         options.measure, options.group, options.tiers, options.adjusted ? 1 : 0, Math.round(options.width),
-        part, this.#out.at, this.#out.size,
+        part, options.card ?? 0, this.#out.at, this.#out.size,
       ) >>> 0;
-      if (length === 0) throw new Error("cubecurve: the data file is not a card snapshot");
+      if (answer === 0) throw new Error("cubecurve: the data file is not a card snapshot");
+      const length = answer - 1;
       if (length <= this.#out.size) {
         // Read through a fresh view: the module's memory may have grown.
         return this.#decoder.decode(new Uint8Array(this.#e.memory.buffer, this.#out.at, length));

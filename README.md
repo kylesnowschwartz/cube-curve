@@ -3,9 +3,9 @@
 A web page that shows how the cards of the Magic: The Gathering Arena Powered
 Cube compare, as curves instead of a ranked list. A ranked list hides the size
 of each step between cards; this page shows it. Point at any card to see its
-picture.
+picture and how likely it is to wheel.
 
-![The page with the multicolour cards, and the hover card for Figure of Destiny](docs/page.png)
+![The spread of the red cards, with the hover card of the card that the search found](docs/page.png)
 
 ## What you need
 
@@ -19,7 +19,7 @@ picture.
 ## Run it
 
 ```sh
-just fetch   # download the current cube's card data from 17lands: a few seconds
+just fetch   # download the current cube's card data from 17lands: about a minute
 just serve   # build the page and serve it at http://127.0.0.1:8137/
 ```
 
@@ -27,20 +27,30 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 ## What the page shows
 
-| Part | What to read from it |
-|---|---|
-| Where the cards sit | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
-| How fast the cards fall off | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
-| Every card | The figures behind both charts. |
+The page has one row of choices and four tabs.
 
-- You choose the dates, the measure, the colour and the number of tiers.
-- [docs/method.md](docs/method.md) explains the adjustment for sample size, the tiers and the curves.
+| Tab | What to read from it |
+|---|---|
+| Spread | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
+| Rank | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
+| Picks against results | How early drafters take each card against how it does. Cards far from the line are taken too late or too early. |
+| Table | The figures behind the charts. |
+
+- You choose the dates, the decks (all, or one colour pair), the measure, the
+  cards' colour and the number of tiers.
+- "Find a card" marks a card by name in the open tab.
+- The hover card shows the card's picture, its figures, and its chance to
+  wheel for each pick at which you can see it.
+- [docs/method.md](docs/method.md) explains the adjustment for sample size,
+  the tiers, the wheel estimate and the curves.
 
 ## Limits
 
 - `just fetch` reads the card data of the [17lands](https://www.17lands.com)
   site for the current cube. 17lands marks that data as for use on its own
   site only. Keep it on your machine, and do not publish the page with it.
+- The chance to wheel is an estimate from the card's average pick position.
+  It is not a count of real wheels in the current cube.
 - `just fetch-public` uses the [17lands public datasets](https://www.17lands.com/public_datasets)
   instead (about 120 MB). 17lands permits their use, but they can be a year
   old and hold an older cube list.

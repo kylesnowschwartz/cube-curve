@@ -6,7 +6,9 @@
 # 17Lands.com only; the data it permits elsewhere is the public datasets
 # (scripts/fetch-data.sh). Do not publish the page with this data in it.
 #
-# The script makes two requests, with a pause between them.
+# The script makes 12 requests, with a pause between them: the last two
+# weeks, the whole latest run, and the last two weeks inside the decks of each
+# of the ten colour pairs.
 #
 # Usage: scripts/fetch-live.sh
 set -euo pipefail
@@ -15,21 +17,27 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 live="$root/data/live"
 mkdir -p "$live" "$root/data/raw"
 
-fetch() { # fetch PERIOD
+fetch() { # fetch PERIOD [DECK COLOURS]
+  local name="$1${2:+-$2}"
   curl --fail --silent --show-error --max-time 60 \
-    -A "cube-curve (personal chart, 2 requests per run)" \
+    -A "cube-curve (personal chart, 12 requests per run)" \
     --get "https://www.17lands.com/api/card_data" \
     --data-urlencode "expansion=Cube - Powered" \
     --data-urlencode "event_type=PremierDraft" \
     --data-urlencode "time_period=$1" \
-    -o "$live/$1.json.tmp"
-  mv "$live/$1.json.tmp" "$live/$1.json"
-  echo "saved data/live/$1.json ($(wc -c <"$live/$1.json" | tr -d ' ') bytes)"
+    ${2:+--data-urlencode "colors=$2"} \
+    -o "$live/$name.json.tmp"
+  mv "$live/$name.json.tmp" "$live/$name.json"
+  echo "saved data/live/$name.json ($(wc -c <"$live/$name.json" | tr -d ' ') bytes)"
 }
 
 fetch LAST_TWO_WEEKS
 sleep 3
 fetch LATEST_EVENT
+for pair in WU WB WR WG UB UR UG BR BG RG; do
+  sleep 3
+  fetch LAST_TWO_WEEKS "$pair"
+done
 
 # The public card list gives each card's colour identity (for the dots).
 if [ ! -f "$root/data/raw/cards.csv" ]; then

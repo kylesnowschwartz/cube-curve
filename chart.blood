@@ -1,5 +1,6 @@
-/// Turns a snapshot of card counts into the page's four parts: a row of
-/// summary figures, the spread chart, the rank chart and the table.
+/// Turns a snapshot of card counts into the parts of the page: a row of
+/// summary figures, the spread chart, the rank chart, the chart of pick
+/// position against results, the table, and one card's wheel chart.
 ///
 /// The charts are SVG text and the other parts are HTML text. Every card mark
 /// carries `data-i`, the card's position in the snapshot, so the page can
@@ -33,6 +34,8 @@ pub struct Mark {
     low: f64,
     high: f64,
     sample: u64,
+    /// How unsure the value is, as one standard deviation.
+    doubt: f64 = 0.0,
     /// 0 is the best tier.
     tier: u64 = 0,
 }
@@ -42,6 +45,10 @@ pub struct View {
     marks: Vec<Mark>,
     /// Where each tier starts in `marks`.
     tier_starts: Vec<u64>,
+    /// For each tier, whether the step down into it is clear: the gap
+    /// between the two cards beside the boundary is larger than the doubt
+    /// about them. Otherwise the two cards could swap. True for the first tier.
+    firm: Vec<bool>,
     /// Average of the charted values.
     center: f64,
     /// Standard deviation of the charted values.
@@ -100,6 +107,7 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
             low: std.f64.max(0.0, value - half),
             high: if m.is_share() { std.f64.min(1.0, value + half) } else { value + half },
             sample: m.sample(c),
+            doubt: if m.is_share() { error } else { cubecurve.stats.pick_error(value, tries[k]) },
         })
     }
 
@@ -117,10 +125,23 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
         for i in tier_starts[t]..to { marks[i].tier = t }
     }
 
+    let firm: Vec<bool> = Vec.with_capacity(tier_starts.len())
+    for t in 0..tier_starts.len() {
+        if t == 0 {
+            firm.push(true)
+            continue
+        }
+        let above = marks[tier_starts[t] - 1]
+        let below = marks[tier_starts[t]]
+        let doubt = NINE_IN_TEN * std.f64.sqrt(above.doubt * above.doubt + below.doubt * below.doubt)
+        firm.push(std.f64.abs(above.value - below.value) > doubt)
+    }
+
     let count = marks.len()
     View {
         marks,
         tier_starts,
+        firm,
         center: cubecurve.stats.mean(values),
         between: cubecurve.stats.spread(values),
         typical_range: if count > 0 { range_total / count.to_f64() } else { 0.0 },
@@ -379,8 +400,11 @@ priv fn dot(mut s: str, class: str, x: f64, y: f64, r: f64, c: cubecurve.cards.C
 }
 
 /// The strip of tier names along the top of a chart. `edges`
-/// holds the pixel where each tier starts, then where the last one ends.
-priv fn tier_strip(mut s: str, edges: [f64], tiers: u64, top: f64, bottom: f64) {
+/// holds the pixel where each tier starts, then where the last one ends. The
+/// line down from a tier's start is solid for a clear step and dashed for a
+/// soft one (`firm`).
+priv fn tier_strip(mut s: str, edges: [f64], firm: [bool], top: f64, bottom: f64) {
+    let tiers = firm.len()
     for t in 0..tiers {
         let a = std.f64.min(edges[t], edges[t + 1])
         let b = std.f64.max(edges[t], edges[t + 1])
@@ -393,7 +417,7 @@ priv fn tier_strip(mut s: str, edges: [f64], tiers: u64, top: f64, bottom: f64) 
         s.push("\" height=\"3\" rx=\"1.5\"/>")
         let name = if b - a >= 46.0 { "Tier ${t + 1}" } else if b - a >= 12.0 { "${t + 1}" } else { "" }
         if !name.is_empty() { text(mut s, "tier mid", (a + b) / 2.0, top + 11.0, name) }
-        if t > 0 { line(mut s, "grid", edges[t], top + 16.0, edges[t], bottom) }
+        if t > 0 { line(mut s, if firm[t] { "cut" } else { "cut soft" }, edges[t], top + 16.0, edges[t], bottom) }
     }
 }
 
@@ -453,7 +477,7 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
         edges.push((sc.at(v.marks[at - 1].value) + sc.at(v.marks[at].value)) / 2.0)
     }
     edges.push(left)
-    tier_strip(mut s, edges, tiers, 0.0, axis_y)
+    tier_strip(mut s, edges, v.firm, 0.0, axis_y)
 
     // Density curve, and the bell curve with the same average and spread.
     let values: Vec<f64> = Vec.with_capacity(n)
@@ -599,7 +623,7 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let edges: Vec<f64> = Vec.with_capacity(tiers + 1)
     for t in 0..tiers { edges.push(left + step * v.tier_starts[t].to_f64()) }
     edges.push(right)
-    tier_strip(mut s, edges, tiers, 0.0, bottom)
+    tier_strip(mut s, edges, v.firm, 0.0, bottom)
 
     // The average.
     let cy = sc.at(v.center)
@@ -669,6 +693,257 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     s
 }
 
+// ---------------------------------------------------------- pick chart ----
+
+priv fn has_picks(c: cubecurve.cards.Card) -> bool {
+    c.picks >= cubecurve.cards.Measure.PickPosition.least_sample()
+}
+
+priv fn average_pick(c: cubecurve.cards.Card) -> f64 requires c.picks > 0 {
+    c.pick_total.to_f64() / c.picks.to_f64()
+}
+
+/// The measure that the pick chart sets against pick position.
+pub fn result_measure(o: Options) -> cubecurve.cards.Measure {
+    if o.measure is .PickPosition { .HandWinRate } else { o.measure }
+}
+
+/// Each card by how early drafters take it (across) and how it does (up).
+/// The line is the usual result of a card taken at that point, from every
+/// card of the cube. A card above the line does better than the cards
+/// drafters take at the same point; a card below it does worse. The cards
+/// furthest from the line carry their names.
+pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
+    let m = result_measure(o)
+    let all = build(snap, Options { measure: m, group: 0, tiers: 1, adjusted: o.adjusted, width: o.width })
+    let wanted = cubecurve.cards.group_name(o.group)
+    let w = std.f64.max(320.0, o.width)
+    let s = ""
+
+    // Every card of the cube sets the line; the chosen group is drawn.
+    let xs: Vec<f64> = []
+    let ys: Vec<f64> = []
+    let px: Vec<f64> = []
+    let py: Vec<f64> = []
+    let ids: Vec<u64> = []
+    for mark in all.marks {
+        let c = snap.cards[mark.card]
+        if !has_picks(c) { continue }
+        let x = average_pick(c)
+        xs.push(x)
+        ys.push(mark.value)
+        if o.group == 0 || c.group == wanted {
+            px.push(x)
+            py.push(mark.value)
+            ids.push(mark.card)
+        }
+    }
+    let n = ids.len()
+    if n == 0 {
+        open_svg(mut s, w, 60.0, "No cards to chart")
+        text(mut s, "note mid", w / 2.0, 34.0, "No cards in this group have enough data.")
+        s.push("</svg>")
+        return s
+    }
+
+    let smooth = std.f64.max(0.5, cubecurve.stats.smoothing_width(xs) * 1.5)
+    let off: Vec<f64> = Vec.with_capacity(n)
+    let x_lo = px[0]
+    let x_hi = px[0]
+    let y_lo = py[0]
+    let y_hi = py[0]
+    for k in 0..n {
+        off.push(py[k] - cubecurve.stats.local_line(xs, ys, px[k], smooth))
+        x_lo = std.f64.min(x_lo, px[k])
+        x_hi = std.f64.max(x_hi, px[k])
+        y_lo = std.f64.min(y_lo, py[k])
+        y_hi = std.f64.max(y_hi, py[k])
+    }
+    let x_pad = if x_hi > x_lo { (x_hi - x_lo) * 0.04 } else { 0.5 }
+    let steps: u64 = 60
+    let trend: Vec<f64> = Vec.with_capacity(steps + 1)
+    for k in 0..=steps {
+        let at = x_lo - x_pad + (x_hi - x_lo + 2.0 * x_pad) * k.to_f64() / steps.to_f64()
+        let y = cubecurve.stats.local_line(xs, ys, at, smooth)
+        trend.push(y)
+        y_lo = std.f64.min(y_lo, y)
+        y_hi = std.f64.max(y_hi, y)
+    }
+    let y_pad = if y_hi > y_lo { (y_hi - y_lo) * 0.06 } else { 0.01 }
+
+    let left: f64 = 52.0
+    let right = w - 20.0
+    let top: f64 = 34.0
+    let bottom = top + 340.0
+    let sx = Scale { from: x_lo - x_pad, to: x_hi + x_pad, a: left, b: right }
+    let sy = Scale { from: y_lo - y_pad, to: y_hi + y_pad, a: bottom, b: top }
+
+    open_svg(mut s, w, bottom + 44.0, "${m.title()} against average pick position, one dot for each card")
+
+    // Value gridlines and labels.
+    let y_step = cubecurve.stats.tick_step(y_hi - y_lo + 2.0 * y_pad, 6)
+    let tick = std.f64.ceil((y_lo - y_pad) / y_step) * y_step
+    while tick <= y_hi + y_pad {
+        let y = sy.at(tick)
+        line(mut s, "grid", left, y, right, y)
+        let label = ""
+        tick_label(mut label, m, tick, y_step)
+        text(mut s, "tick end", left - 8.0, y + 4.0, label)
+        tick = tick + y_step
+    }
+    let title = m.title()
+    if m.is_share() && o.adjusted { title.push(", adjusted for sample size") }
+    text(mut s, "title", left, 14.0, title)
+
+    // The usual result at each pick position.
+    let path = ""
+    for k in 0..=steps {
+        let at = x_lo - x_pad + (x_hi - x_lo + 2.0 * x_pad) * k.to_f64() / steps.to_f64()
+        path.push(if k == 0 { "M" } else { "L" })
+        num(mut path, sx.at(at), 1)
+        path.push(",")
+        num(mut path, sy.at(trend[k]), 1)
+    }
+    s.push("<path class=\"curve\" d=\"$path\"/>")
+    text(mut s, "note end", right, top + 4.0, "above the line: better than cards taken at the same point")
+    text(mut s, "note", left + 8.0, bottom - 8.0, "below the line: worse than cards taken at the same point")
+
+    let r: f64 = if n <= 120 { 5.5 } else if n <= 260 { 4.5 } else { 3.5 }
+    for k in 0..n {
+        dot(mut s, "dot", sx.at(px[k]), sy.at(py[k]), r, snap.cards[ids[k]], ids[k])
+    }
+
+    // Names for the cards furthest above and furthest below the line.
+    let named: Vec<bool> = Vec.filled(n, false)
+    let boxes: Vec<f64> = []
+    let each_side = std.num.min(4, n / 4)
+    for side in 0..2 {
+        for pass in 0..each_side {
+            let found = n
+            for k in 0..n {
+                if named[k] { continue }
+                let further = if found == n { true } else if side == 0 { off[k] > off[found] } else { off[k] < off[found] }
+                if further { found = k }
+            }
+            if found == n { break }
+            named[found] = true
+            let name = snap.cards[ids[found]].name
+            let wide = name.len().to_f64() * 6.4
+            let x = sx.at(px[found])
+            let y = sy.at(py[found])
+            let fits_right = x + r + 4.0 + wide < right
+            let from = if fits_right { x + r + 4.0 } else { x - r - 4.0 - wide }
+            let ly = if side == 0 { y - r - 3.0 } else { y + r + 12.0 }
+            let clear = true
+            let b: u64 = 0
+            while b < boxes.len() {
+                if from < boxes[b] + boxes[b + 2] + 6.0 && boxes[b] < from + wide + 6.0 && std.f64.abs(ly - boxes[b + 1]) < 14.0 {
+                    clear = false
+                }
+                b = b + 3
+            }
+            if !clear { continue }
+            boxes.push(from)
+            boxes.push(ly)
+            boxes.push(wide)
+            text(mut s, if fits_right { "name" } else { "name end" }, if fits_right { from } else { from + wide }, ly, escaped(name))
+        }
+    }
+
+    // Pick axis.
+    line(mut s, "axis", left, bottom, right, bottom)
+    let x_step = std.f64.max(1.0, cubecurve.stats.tick_step(x_hi - x_lo + 2.0 * x_pad, std.num.max(3, (w / 110.0).to_u64())))
+    let pick = std.f64.ceil((x_lo - x_pad) / x_step) * x_step
+    while pick <= x_hi + x_pad {
+        let x = sx.at(pick)
+        line(mut s, "axis", x, bottom, x, bottom + 4.0)
+        let label = ""
+        num(mut label, pick, 0)
+        text(mut s, "tick mid", x, bottom + 17.0, label)
+        pick = pick + x_step
+    }
+    text(mut s, "title mid", (left + right) / 2.0, bottom + 36.0, "Average pick position")
+    text(mut s, "title", left, bottom + 36.0, "← taken earlier")
+    text(mut s, "title end", right, bottom + 36.0, "taken later →")
+
+    for k in 0..n {
+        circle(mut s, "hit", sx.at(px[k]), sy.at(py[k]), r + 4.0, ids[k])
+    }
+    s.push("</svg>")
+    s
+}
+
+// --------------------------------------------------------- wheel chart ----
+
+/// One card's chance to wheel, for each pick at which a drafter can see it
+/// and still get the pack back. A small chart for the hover card. Empty when
+/// the card has too few picks for an estimate.
+pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
+    let s = ""
+    if card >= snap.cards.len() { return s }
+    let c = snap.cards[card]
+    if !has_picks(c) { return s }
+    let taken = average_pick(c)
+    let last = cubecurve.stats.LAST_WHEEL_PICK
+
+    let w: f64 = 236.0
+    let left: f64 = 34.0
+    let right = w - 12.0
+    let top: f64 = 16.0
+    let bottom: f64 = 86.0
+    let sx = Scale { from: 1.0, to: last.to_f64(), a: left + 6.0, b: right - 6.0 }
+    let sy = Scale { from: 0.0, to: 1.0, a: bottom, b: top }
+
+    let said = "Chance that ${escaped(c.name)} wheels, by the pick at which you see it:"
+    for pick in 1..=last {
+        said.push(" pick $pick ")
+        num(mut said, cubecurve.stats.wheel_chance(taken, pick) * 100.0, 0)
+        said.push("%")
+        if pick < last { said.push(",") }
+    }
+    open_svg(mut s, w, bottom + 34.0, said)
+
+    for k in 0..3 {
+        let share = k.to_f64() / 2.0
+        let y = sy.at(share)
+        line(mut s, if k == 0 { "axis" } else { "grid" }, left, y, right, y)
+        let label = ""
+        num(mut label, share * 100.0, 0)
+        label.push("%")
+        text(mut s, "tick end", left - 6.0, y + 4.0, label)
+    }
+
+    let path = ""
+    for pick in 1..=last {
+        path.push(if pick == 1 { "M" } else { "L" })
+        num(mut path, sx.at(pick.to_f64()), 1)
+        path.push(",")
+        num(mut path, sy.at(cubecurve.stats.wheel_chance(taken, pick)), 1)
+    }
+    s.push("<path class=\"curve\" d=\"$path\"/>")
+    for pick in 1..=last {
+        let x = sx.at(pick.to_f64())
+        let chance = cubecurve.stats.wheel_chance(taken, pick)
+        let y = sy.at(chance)
+        s.push("<circle class=\"pt\" cx=\"")
+        num(mut s, x, 1)
+        s.push("\" cy=\"")
+        num(mut s, y, 1)
+        s.push("\" r=\"3.5\"/>")
+        // The first, the middle and the last pick carry their figures.
+        if pick == 1 || pick == last || pick * 2 == last + 1 {
+            let label = ""
+            num(mut label, chance * 100.0, 0)
+            label.push("%")
+            text(mut s, "name mid", x, y - 8.0, label)
+        }
+        text(mut s, "tick mid", x, bottom + 15.0, "$pick")
+    }
+    text(mut s, "title mid", (left + right) / 2.0, bottom + 30.0, "Pick at which you see it")
+    s.push("</svg>")
+    s
+}
+
 // --------------------------------------------------------------- table ----
 
 /// Every charted card as a table row, best first. The page also reads the
@@ -703,7 +978,13 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
 
         s.push("<tr data-i=\"${mark.card}\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")
         s.push(" data-rank=\"${i + 1}\" data-tier=\"${mark.tier + 1}\" data-colour=\"${cubecurve.cards.colour_words(c.colors)}\" data-value=\"$value\"")
-        s.push(" data-range=\"$range\" data-gap=\"$gap\" data-sample=\"$sample ${m.sample_noun()}\" tabindex=\"0\">")
+        s.push(" data-range=\"$range\" data-gap=\"$gap\" data-sample=\"$sample ${m.sample_noun()}\"")
+        if has_picks(c) {
+            s.push(" data-pick=\"")
+            num(mut s, average_pick(c), 2)
+            s.push("\"")
+        }
+        s.push(" tabindex=\"0\">")
         s.push("<td class=\"n\">${i + 1}</td><td><svg class=\"sw\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\">")
         disc(mut s, 6.0, 6.0, 5.5, c.colors)
         s.push("<circle class=\"edge\" cx=\"6\" cy=\"6\" r=\"5.5\"/></svg>${escaped(c.name)}</td>")

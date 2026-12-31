@@ -1,8 +1,9 @@
 """Turn the live 17lands card data into the per-card count files of the page.
 
-Reads data/live/LAST_TWO_WEEKS.json and data/live/LATEST_EVENT.json (saved by
-scripts/fetch-live.sh), and data/raw/cards.csv when it is there.
-Writes web/data/last14.json and web/data/run.json.
+Reads the files in data/live/ (saved by scripts/fetch-live.sh), and
+data/raw/cards.csv when it is there.
+Writes web/data/last14.json, web/data/run.json, and one file for the decks of
+each colour pair, such as web/data/last14-UR.json.
 
 The live data gives rates and sample sizes. The page wants counts, so this
 script multiplies each rate by its sample size.
@@ -26,6 +27,16 @@ OUT = ROOT / "web" / "data"
 WINDOWS = [
     ("last14", "LAST_TWO_WEEKS", "Last two weeks", 14),
     ("run", "LATEST_EVENT", "Whole latest run", None),
+]
+
+# The ten colour pairs. A pair's file counts games only in decks of those two
+# colours; the pick figures in it are the same as in the file for all decks.
+COLOUR_WORDS = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
+PAIRS = ["WU", "WB", "WR", "WG", "UB", "UR", "UG", "BR", "BG", "RG"]
+WINDOWS += [
+    (f"last14-{pair}", f"LAST_TWO_WEEKS-{pair}",
+     f"Last two weeks, {COLOUR_WORDS[pair[0]]}-{COLOUR_WORDS[pair[1]]} decks", 14)
+    for pair in PAIRS
 ]
 
 
@@ -89,6 +100,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for key, period, label, days in WINDOWS:
         source = LIVE / f"{period}.json"
+        if not source.exists():
+            print(f"skipped {key}: no data/live/{period}.json")
+            continue
         cards = json.loads(source.read_text(encoding="utf-8"))["data"]
         fetched = datetime.date.fromtimestamp(source.stat().st_mtime)
         start = (fetched - datetime.timedelta(days=days)).isoformat() if days else ""

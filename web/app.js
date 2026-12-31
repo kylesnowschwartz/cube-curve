@@ -5,79 +5,129 @@ import { Charts, PARTS } from "./cubecurve.js";
 
 const $ = (id) => document.getElementById(id);
 const filters = $("filters");
-const plots = { spread: $("spread"), rank: $("rank") };
+const views = $("views");
+const plots = { spread: $("spread"), rank: $("rank"), picks: $("picks") };
+const tabs = [...views.querySelectorAll('[role="tab"]')];
+const find = $("find");
 const tip = $("tip");
 const tipImage = tip.querySelector("img");
+const SVG = "http://www.w3.org/2000/svg";
 
 const charts = await Charts.load(fetch("cubecurve.wasm"));
-const files = new Map(); // window name -> { bytes, facts }
+const files = new Map(); // file name -> { bytes, facts, cards: [{ name, group }] }
 let loaded = "";
+let chosen = null; // the choices of the last draw
 
-async function useWindow(name) {
+async function useFile(name) {
   if (!files.has(name)) {
     const response = await fetch(`data/${name}.json`);
     if (!response.ok) throw new Error(`data/${name}.json: ${response.status}. Run "just fetch" first.`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     const { cards, ...facts } = JSON.parse(new TextDecoder().decode(bytes));
-    files.set(name, { bytes, facts });
+    files.set(name, { bytes, facts, cards: cards.map(({ name, group }) => ({ name, group })) });
   }
   if (loaded !== name) {
     charts.setData(files.get(name).bytes);
     loaded = name;
+    $("names").replaceChildren(...files.get(name).cards.map(({ name }) => new Option(name)));
   }
-  return files.get(name).facts;
+  return files.get(name);
 }
 
 function choices() {
   const form = new FormData(filters);
+  const decks = form.get("decks");
+  // The cards' panels have the same width; a hidden panel has none to measure.
+  const panel = views.querySelector(".card:not([hidden])");
   return {
-    window: form.get("window"),
+    // A deck filter has data for the last two weeks only.
+    file: decks ? `last14-${decks}` : filters.elements.window.value,
+    decks,
     measure: Number(form.get("measure")),
     group: Number(form.get("group")),
     tiers: Number(form.get("tiers")),
     adjusted: form.get("adjusted") === "on",
-    width: Math.max(320, Math.floor(plots.spread.clientWidth)),
+    width: Math.max(320, Math.floor(panel.querySelector(".plot, .scroll").clientWidth)),
   };
 }
 
 async function draw() {
+  pinned = null;
   hideTip();
-  const chosen = choices();
+  chosen = choices();
+  filters.elements.window.disabled = Boolean(chosen.decks);
+  if (chosen.decks) filters.elements.window.value = "last14";
   for (const plot of Object.values(plots)) plot.style.opacity = "0.5";
-  let facts;
+  let file;
   try {
-    facts = await useWindow(chosen.window);
+    file = await useFile(chosen.file);
   } catch (error) {
     $("source").textContent = String(error.message ?? error);
     return;
   }
+  const facts = file.facts;
   const dates = facts.start ? `${facts.start} to ${facts.end}` : `to ${facts.end}`;
   const games = facts.games ? `: ${Number(facts.games).toLocaleString("en")} games` : "";
   $("source").textContent = `${facts.event}, ${facts.label.toLowerCase()}, ${dates}${games}. Data: ${facts.source}.`;
-  for (const option of filters.elements.window.options) {
-    if (option.value === chosen.window) option.textContent = facts.label;
-  }
 
   // The module writes markup from the data file. It replaces the characters
   // that mean something in HTML in every card name and type.
   $("summary").innerHTML = charts.render(chosen, PARTS.summary);
   plots.spread.innerHTML = charts.render(chosen, PARTS.spread);
   plots.rank.innerHTML = charts.render(chosen, PARTS.rank);
+  plots.picks.innerHTML = charts.render(chosen, PARTS.picks);
   $("table").innerHTML = charts.render(chosen, PARTS.table);
 
   const isShare = chosen.measure !== 3;
   filters.elements.adjusted.disabled = !isShare;
   $("range-note").hidden = !isShare;
   for (const plot of Object.values(plots)) plot.style.opacity = "1";
+  showFound();
+}
+
+// ------------------------------------------------------------------ tabs --
+
+function openTab(name, focus = false) {
+  for (const tab of tabs) {
+    const on = tab.id === `tab-${name}`;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !on;
+    if (on && focus) tab.focus();
+  }
+  history.replaceState(null, "", `#${name}`);
+  pinned = null;
+  hideTip();
+  showFound();
+}
+
+function openTabName() {
+  return tabs.find((tab) => tab.getAttribute("aria-selected") === "true").id.slice(4);
+}
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => openTab(tab.id.slice(4)));
+  tab.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    openTab(next.id.slice(4), true);
+  });
 }
 
 // ------------------------------------------------------------ hover card --
 
 let hot = null; // data-i of the card under the pointer
+let pinned = null; // data-i of the one card that the search found
 let imageTimer = 0;
 
 function rowOf(id) {
   return $("table").querySelector(`tr[data-i="${CSS.escape(id)}"]`);
+}
+
+// Draw a marked dot over its neighbours.
+function raise(el) {
+  if (el instanceof SVGGElement) el.parentNode.insertBefore(el, el.parentNode.querySelector(".hit"));
 }
 
 function setHot(id) {
@@ -87,8 +137,7 @@ function setHot(id) {
   if (id === null) return;
   for (const el of document.querySelectorAll(`[data-i="${CSS.escape(id)}"]:not(.hit)`)) {
     el.classList.add("hot");
-    // Draw the marked dot over its neighbours.
-    if (el instanceof SVGGElement) el.parentNode.insertBefore(el, el.parentNode.querySelector(".hit"));
+    raise(el);
   }
 }
 
@@ -112,6 +161,15 @@ function fillTip(row) {
   add("Likely range", d.range);
   add("Against average", d.gap);
   add("Sample", d.sample);
+  add("Average pick", d.pick);
+
+  // The wheel chart is empty for a card with too few picks.
+  if (tip.dataset.card !== `${loaded}/${d.i}`) {
+    tip.dataset.card = `${loaded}/${d.i}`;
+    const wheel = charts.render({ ...chosen, card: Number(d.i) }, PARTS.wheel);
+    $("wheel").innerHTML = wheel;
+    tip.querySelector(".tip-wheel").hidden = wheel === "";
+  }
 
   // The picture comes from Scryfall by card name. Wait a moment first, so a
   // quick sweep across the chart does not ask for every card on the way.
@@ -142,9 +200,32 @@ function placeTip(x, y) {
   tip.style.top = `${top}px`;
 }
 
+// With no card under the pointer, the card that the search found stays up.
+// Under a table row, or over it when there is no room, so the row stays in view.
+function placeTipByRow(row) {
+  tip.hidden = false;
+  const box = row.getBoundingClientRect();
+  const height = tip.getBoundingClientRect().height;
+  const under = box.bottom + 6;
+  const top = under + height > innerHeight - 8 ? box.top - 6 - height : under;
+  tip.style.left = `${Math.max(8, box.left + 260)}px`;
+  tip.style.top = `${Math.max(8, top)}px`;
+}
+
 function hideTip() {
-  tip.hidden = true;
-  setHot(null);
+  const mark = pinned !== null && visibleMark(pinned);
+  const row = mark && rowOf(pinned);
+  if (!row) {
+    tip.hidden = true;
+    setHot(null);
+    return;
+  }
+  setHot(pinned);
+  fillTip(row);
+  const box = mark.getBoundingClientRect();
+  const inTable = mark instanceof HTMLTableRowElement;
+  if (inTable) placeTipByRow(mark);
+  else placeTip(box.right, box.top + box.height / 2);
 }
 
 function point(event) {
@@ -158,7 +239,7 @@ function point(event) {
   placeTip(event.clientX, event.clientY);
 }
 
-for (const area of [plots.spread, plots.rank, $("table")]) {
+for (const area of [...Object.values(plots), $("table")]) {
   area.addEventListener("pointermove", point);
   area.addEventListener("pointerleave", hideTip);
 }
@@ -169,24 +250,100 @@ $("table").addEventListener("focusin", (event) => {
   if (!row) return;
   setHot(row.dataset.i);
   fillTip(row);
-  const box = row.getBoundingClientRect();
-  placeTip(box.left + 260, box.top + box.height / 2);
+  placeTipByRow(row);
 });
 $("table").addEventListener("focusout", hideTip);
 
-// A click on a chart mark brings its table row into view.
+// A click on a chart mark opens the table at that card's row.
 for (const plot of Object.values(plots)) {
   plot.addEventListener("click", (event) => {
-    const mark = event.target.closest("[data-i]");
-    const row = mark && rowOf(mark.dataset.i);
-    if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
+    const id = event.target.closest("[data-i]")?.dataset.i;
+    if (id === undefined || !rowOf(id)) return;
+    openTab("table");
+    rowOf(id).scrollIntoView({ block: "center" });
+    rowOf(id).focus({ preventScroll: true });
   });
 }
+
+// ---------------------------------------------------------------- search --
+
+// The card's mark in the open tab: its dot in a chart, or its table row.
+function visibleMark(id) {
+  const panel = views.querySelector(".card:not([hidden])");
+  return panel.querySelector(`[data-i="${CSS.escape(id)}"]:not(.hit)`);
+}
+
+// Marks the cards whose names hold the search text, in the open tab: the
+// other dots fade, the other table rows go, and a few found dots get names.
+function showFound() {
+  for (const el of views.querySelectorAll(".found")) el.classList.remove("found");
+  for (const el of views.querySelectorAll(".found-name")) el.remove();
+  const text = find.value.trim().toLowerCase();
+  const rows = [...$("table").querySelectorAll("tbody tr")];
+  const found = text ? rows.filter((row) => row.dataset.name.toLowerCase().includes(text)) : [];
+  for (const row of rows) row.hidden = text !== "" && !found.includes(row);
+  views.classList.toggle("finding", text !== "");
+  pinned = found.length === 1 ? found[0].dataset.i : null;
+
+  const note = $("find-note");
+  if (!text) {
+    note.textContent = "";
+  } else if (found.length) {
+    note.textContent = found.length === 1 ? "1 card" : `${found.length} cards`;
+  } else {
+    const inFile = files.get(loaded)?.cards.filter(({ name }) => name.toLowerCase().includes(text)) ?? [];
+    note.textContent = inFile.length ? "Too little data in this view" : "No card of that name";
+  }
+
+  const svg = views.querySelector(".card:not([hidden]) svg");
+  for (const row of found) {
+    const dot = svg?.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"]`);
+    if (!dot) continue;
+    dot.classList.add("found");
+    raise(dot);
+    if (found.length > 8) continue;
+    const box = dot.getBBox();
+    const width = svg.viewBox.baseVal.width;
+    const onLeft = box.x + box.width + 8 + row.dataset.name.length * 7 > width;
+    const label = document.createElementNS(SVG, "text");
+    label.setAttribute("class", onLeft ? "found-name end" : "found-name");
+    label.setAttribute("x", onLeft ? box.x - 5 : box.x + box.width + 5);
+    label.setAttribute("y", box.y - 3);
+    label.textContent = row.dataset.name;
+    svg.append(label);
+  }
+  hideTip();
+}
+
+// A card of another colour group is not on screen: show every group.
+find.addEventListener("input", () => {
+  const text = find.value.trim().toLowerCase();
+  const onScreen = [...$("table").querySelectorAll("tbody tr")].some((row) => row.dataset.name.toLowerCase().includes(text));
+  const inFile = files.get(loaded)?.cards.some(({ name }) => name.toLowerCase().includes(text));
+  if (text && !onScreen && inFile && filters.elements.group.value !== "0") {
+    filters.elements.group.value = "0";
+    draw();
+  } else {
+    showFound();
+  }
+});
+
+// ----------------------------------------------------------------- start --
 
 filters.addEventListener("change", draw);
 filters.addEventListener("submit", (event) => event.preventDefault());
 let resizeTimer = 0;
+let drawnWidth = 0;
 new ResizeObserver(() => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(draw, 120);
-}).observe(plots.spread);
+  resizeTimer = setTimeout(() => {
+    if (views.clientWidth === drawnWidth) return;
+    drawnWidth = views.clientWidth;
+    draw();
+  }, 120);
+}).observe(views);
+
+const wanted = location.hash.slice(1);
+if (tabs.some((tab) => tab.id === `tab-${wanted}`)) openTab(wanted);
+drawnWidth = views.clientWidth;
+draw();

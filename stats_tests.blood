@@ -79,3 +79,33 @@ test "tick steps are round" {
     assert near(tick_step(11.0, 6), 2.0, 0.0000001)
     assert near(tick_step(0.9, 5), 0.2, 0.0000001)
 }
+
+test "a local line follows a straight line exactly" {
+    let xs: Vec<f64> = []
+    let ys: Vec<f64> = []
+    for i in 0..20 {
+        xs.push(i.to_f64())
+        ys.push(3.0 - 0.5 * i.to_f64())
+    }
+    assert std.f64.abs(local_line(xs, ys, 4.5, 2.0) - 0.75) < 0.000001
+    assert std.f64.abs(local_line(xs, ys, 0.0, 2.0) - 3.0) < 0.000001
+}
+
+test "a local line of one point is that point" {
+    let xs: Vec<f64> = [2.0]
+    let ys: Vec<f64> = [0.6]
+    assert local_line(xs, ys, 5.0, 1.0) == 0.6
+}
+
+test "a card taken late wheels more often, and less often the later you see it" {
+    for pick in 1..=LAST_WHEEL_PICK {
+        let early = wheel_chance(2.0, pick)
+        let late = wheel_chance(11.0, pick)
+        assert early > 0.0 && early < late && late < 1.0
+        if pick > 1 { assert wheel_chance(8.0, pick) < wheel_chance(8.0, pick - 1) }
+    }
+    // The real rates in the 2025 draft records for cards taken 8th to 9th on
+    // average were 0.50 at the first pick and 0.08 at the seventh.
+    assert std.f64.abs(wheel_chance(8.5, 1) - 0.50) < 0.03
+    assert std.f64.abs(wheel_chance(8.5, 7) - 0.08) < 0.03
+}
