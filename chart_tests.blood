@@ -1,0 +1,135 @@
+namespace cubecurve.chart
+
+/// Six red cards and one blue card. "Few Games" is under the least sample.
+priv fn sample() -> cubecurve.cards.Snapshot {
+    let text = r#"{"label":"Test","start":"2025-11-06","end":"2025-11-19","games":9000,"cards":[
+        {"name":"Best","group":"R","types":"Creature","hand_games":4000,"hand_wins":2600,"picks":900,"pick_total":1800},
+        {"name":"Second","group":"R","types":"Instant","hand_games":4000,"hand_wins":2580,"picks":900,"pick_total":2700},
+        {"name":"Minsc & Boo, <Timeless> \"Heroes\"","group":"R","types":"Planeswalker","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":900},
+        {"name":"Fourth","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":2180,"picks":900,"pick_total":5400},
+        {"name":"Worst","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":1700,"picks":900,"pick_total":9000},
+        {"name":"Few Games","group":"R","types":"Sorcery","hand_games":20,"hand_wins":19,"picks":4,"pick_total":4},
+        {"name":"Blue One","group":"U","types":"Instant","hand_games":4000,"hand_wins":2100,"picks":900,"pick_total":3600}
+    ]}"#
+    cubecurve.cards.parse(text) catch { std.json.Bad { .. } => cubecurve.cards.Snapshot {} }
+}
+
+priv fn red(measure: cubecurve.cards.Measure) -> Options {
+    Options { measure, group: 4, tiers: 3 }
+}
+
+test "the view holds the group's cards, best first, without thin samples" {
+    let snap = sample()
+    let v = build(snap, red(.HandWinRate))
+    assert v.marks.len() == 5
+    assert v.left_out == 1
+    assert snap.cards[v.marks[0].card].name == "Best"
+    assert snap.cards[v.marks[4].card].name == "Worst"
+    for i in 1..v.marks.len() { assert v.marks[i - 1].value >= v.marks[i].value }
+}
+
+test "tiers follow the gaps" {
+    let v = build(sample(), red(.HandWinRate))
+    assert v.tier_starts.len() == 3
+    assert v.marks[0].tier == 0
+    assert v.marks[1].tier == 0
+    assert v.marks[2].tier == 1
+    assert v.marks[3].tier == 1
+    assert v.marks[4].tier == 2
+}
+
+test "an adjusted value sits between the measured value and the average" {
+    let v = build(sample(), red(.HandWinRate))
+    let top = v.marks[0]
+    assert top.value < top.measured
+    assert top.value > v.center
+    assert top.low < top.value && top.value < top.high
+    let plain = build(sample(), Options { measure: .HandWinRate, group: 4, tiers: 3, adjusted: false })
+    assert plain.marks[0].value == plain.marks[0].measured
+}
+
+test "a card's value does not depend on the group on screen" {
+    let snap = sample()
+    let all = build(snap, Options { measure: .HandWinRate })
+    let only_red = build(snap, red(.HandWinRate))
+    assert all.marks.len() == 6
+    assert all.marks[0].card == only_red.marks[0].card
+    assert all.marks[0].value == only_red.marks[0].value
+}
+
+test "for pick position the lowest number is best" {
+    let snap = sample()
+    let v = build(snap, red(.PickPosition))
+    assert snap.cards[v.marks[0].card].name.starts_with("Minsc")
+    assert snap.cards[v.marks[4].card].name == "Worst"
+    assert v.marks[0].low == v.marks[0].high
+}
+
+test "tier colours run from 0 for the best to 4 for the worst" {
+    assert tier_colour(0, 5) == 0
+    assert tier_colour(4, 5) == 4
+    assert tier_colour(0, 3) == 0
+    assert tier_colour(1, 3) == 2
+    assert tier_colour(2, 3) == 4
+    assert tier_colour(1, 2) == 4
+    assert tier_colour(0, 1) == 0
+}
+
+test "numbers read the way the page shows them" {
+    let s = ""
+    show_value(mut s, .HandWinRate, 0.5834)
+    assert s == "58.3%"
+    let p = ""
+    show_value(mut p, .PickPosition, 4.2345)
+    assert p == "4.23"
+    let g = ""
+    show_gap(mut g, .HandWinRate, -0.021)
+    assert g == "−2.1 pts"
+    let c = ""
+    show_count(mut c, 1234567)
+    assert c == "1,234,567"
+    let small = ""
+    show_count(mut small, 1005)
+    assert small == "1,005"
+}
+
+test "card names cannot break the markup" {
+    assert escaped("Minsc & Boo, <Timeless> \"Heroes\"") == "Minsc &amp; Boo, &lt;Timeless&gt; &quot;Heroes&quot;"
+    let snap = sample()
+    let o = red(.HandWinRate)
+    let v = build(snap, o)
+    let rows = table(snap, o, v)
+    assert rows.contains("Minsc &amp; Boo, &lt;Timeless&gt; &quot;Heroes&quot;")
+    assert !rows.contains("<Timeless>")
+    let chart = rank_chart(snap, o, v)
+    assert !chart.contains("<Timeless>")
+}
+
+test "each part marks every charted card once for the pointer" {
+    let snap = sample()
+    let o = red(.HandWinRate)
+    let v = build(snap, o)
+    assert spread_chart(snap, o, v).split("class=\"hit\"").len() == 6
+    assert rank_chart(snap, o, v).split("class=\"hit\"").len() == 6
+    assert table(snap, o, v).split("<tr data-i=").len() == 6
+    assert summary(snap, o, v).contains("1 left out: under 200 games in hand")
+}
+
+test "a group with no cards still draws" {
+    let snap = sample()
+    let o = Options { measure: .HandWinRate, group: 5 }
+    let v = build(snap, o)
+    assert v.marks.len() == 0
+    assert spread_chart(snap, o, v).contains("No cards in this group")
+    assert rank_chart(snap, o, v).ends_with("</svg>")
+    assert table(snap, o, v).ends_with("</tbody>")
+}
+
+test "one card alone still draws" {
+    let snap = sample()
+    let o = Options { measure: .HandWinRate, group: 2 }
+    let v = build(snap, o)
+    assert v.marks.len() == 1
+    assert spread_chart(snap, o, v).contains("Blue One")
+    assert rank_chart(snap, o, v).contains("Blue One")
+}

@@ -1,0 +1,40 @@
+/// The functions that the page calls. The page passes the bytes of one data
+/// file with the reader's choices, and gets back one part of the page as text.
+namespace cubecurve
+
+/// Which part of the page `cc_render` writes.
+priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32) -> str {
+    let view = cubecurve.chart.build(snap, o)
+    match part {
+        0 => cubecurve.chart.summary(snap, o, view),
+        1 => cubecurve.chart.spread_chart(snap, o, view),
+        2 => cubecurve.chart.rank_chart(snap, o, view),
+        _ => cubecurve.chart.table(snap, o, view),
+    }
+}
+
+/// Writes one part of the page into `out` and returns its length in bytes.
+///
+/// `part` is 0 for the summary figures, 1 for the spread chart, 2 for the rank
+/// chart and 3 for the table. When the text is longer than `out`, nothing is
+/// written and the page must call again with a buffer of the returned length.
+/// Returns 0 when `data` is not a snapshot file.
+@export("cc_render")
+pub fn cc_render(
+    data: [u8], measure: u32, group: u32, tiers: u32, adjusted: u32, width: u32, part: u32, mut out: [u8],
+) -> u32 {
+    let snap = try { cubecurve.cards.parse(data)? } catch { std.json.Bad { .. } => return 0 }
+    let o = cubecurve.chart.Options {
+        measure: cubecurve.cards.Measure.from_code(measure),
+        group,
+        tiers: tiers.to_u64(),
+        adjusted: adjusted != 0,
+        width: width.to_f64(),
+    }
+    let text = part_text(snap, o, part)
+    let n = text.len()
+    if n <= out.len() {
+        for i in 0..n { out[i] = text.byte(i) }
+    }
+    n.to_u32()
+}

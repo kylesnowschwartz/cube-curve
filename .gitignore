@@ -1,0 +1,6 @@
+.blood/
+data/raw/
+web/data/
+web/cubecurve.wasm
+.playwright-cli/
+__pycache__/

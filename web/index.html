@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube curve</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="viz-root">
+  <header>
+    <h1>Cube curve</h1>
+    <p id="source" class="sub">Loading the card data.</p>
+  </header>
+
+  <form id="filters" class="filters" aria-label="What the charts show">
+    <label>Dates
+      <select name="window">
+        <option value="last14">Last 14 days of the run</option>
+        <option value="run">Whole run</option>
+      </select>
+    </label>
+    <label>Measure
+      <select name="measure">
+        <option value="0">Win rate with the card in hand</option>
+        <option value="1">Win rate with the card in the deck</option>
+        <option value="2">Main deck rate</option>
+        <option value="3">Average pick position</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Cards</legend>
+      <div class="seg" id="groups">
+        <label><input type="radio" name="group" value="0"><span>All</span></label>
+        <label><input type="radio" name="group" value="1"><span>White</span></label>
+        <label><input type="radio" name="group" value="2"><span>Blue</span></label>
+        <label><input type="radio" name="group" value="3"><span>Black</span></label>
+        <label><input type="radio" name="group" value="4" checked><span>Red</span></label>
+        <label><input type="radio" name="group" value="5"><span>Green</span></label>
+        <label><input type="radio" name="group" value="6"><span>Multicolour</span></label>
+        <label><input type="radio" name="group" value="7"><span>Colourless</span></label>
+        <label><input type="radio" name="group" value="8"><span>Lands</span></label>
+      </div>
+    </fieldset>
+    <label>Tiers
+      <select name="tiers">
+        <option>2</option><option>3</option><option>4</option><option selected>5</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="adjusted" checked> Adjust for sample size</label>
+  </form>
+
+  <section id="summary" class="stats" aria-label="Summary"></section>
+
+  <section class="card">
+    <h2>Where the cards sit</h2>
+    <p class="sub">One dot for each card. Dots that sit together are cards of about the same strength; an empty stretch is a real gap.</p>
+    <p class="legend">
+      <span><i class="key curve"></i>how densely the cards sit</span>
+      <span><i class="key ref"></i>bell curve with the same average and spread</span>
+    </p>
+    <div id="spread" class="plot"></div>
+  </section>
+
+  <section class="card">
+    <h2>How fast the cards fall off</h2>
+    <p class="sub">The same cards in rank order. A steep part is a big step between neighbours; a flat part is a group of similar cards. <span id="range-note">The thin line through each dot is the range that holds the card's true value 9 times in 10.</span></p>
+    <div id="rank" class="plot"></div>
+  </section>
+
+  <section class="card">
+    <h2>Every card</h2>
+    <p class="sub">The figures behind both charts. Point at a row to see the card.</p>
+    <div class="scroll"><table id="table"></table></div>
+  </section>
+
+  <footer class="sub">
+    <p>Data: <a href="https://www.17lands.com/public_datasets">17lands public datasets</a>, from games that 17lands users recorded on Magic: The Gathering Arena. Card pictures: <a href="https://scryfall.com">Scryfall</a>.</p>
+    <p>“Adjust for sample size” moves each card toward the average of all cards. A card with few games moves far and a card with many games hardly moves. Tiers are the split that keeps the cards inside each tier closest together.</p>
+  </footer>
+</main>
+
+<aside id="tip" class="tip viz-root" hidden>
+  <img alt="" width="244" height="340">
+  <div class="tip-text">
+    <strong class="tip-name"></strong>
+    <span class="tip-types"></span>
+    <span class="tip-value"></span>
+    <dl></dl>
+  </div>
+</aside>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

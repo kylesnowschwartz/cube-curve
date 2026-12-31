@@ -1,0 +1,146 @@
+/// The per-card counts that `scripts/summarize.py` writes, and the measures
+/// that the page can chart from them.
+namespace cubecurve.cards
+
+/// Counts for one card in one date window.
+@derive(std.Json)
+pub struct Card {
+    name: str,
+    /// W, U, B, R, G, Multi, Colorless or Land.
+    group: str,
+    types: str = "",
+    /// Games with the card in the main deck, and how many of them were won.
+    deck_games: u64 = 0,
+    deck_wins: u64 = 0,
+    /// Games with the card in the opening hand or drawn later, and the wins.
+    hand_games: u64 = 0,
+    hand_wins: u64 = 0,
+    /// Games with the card in the main deck or the sideboard.
+    pool_games: u64 = 0,
+    /// Times a drafter took the card, and the sum of the pick numbers (from 1).
+    picks: u64 = 0,
+    pick_total: u64 = 0,
+}
+
+/// All cards for one date window.
+@derive(std.Json)
+pub struct Snapshot {
+    event: str = "",
+    source: str = "",
+    label: str = "",
+    start: str = "",
+    end: str = "",
+    games: u64 = 0,
+    cards: Vec<Card> = [],
+}
+
+pub fn parse(src: [u8]) -> Snapshot fails { std.json.Bad } {
+    std.json.decode_bytes(src)?
+}
+
+/// What the page can chart.
+@derive(Copy, Eq, Show)
+pub enum Measure {
+    /// Share of games won when the card was in hand at some point.
+    HandWinRate,
+    /// Share of games won by decks that held the card.
+    DeckWinRate,
+    /// Share of the card's games in which it made the main deck.
+    MainDeckRate,
+    /// Average pick number at which drafters took the card. Lower is better.
+    PickPosition,
+}
+
+pub fn Measure.from_code(code: u32) -> Measure {
+    if code == 1 { .DeckWinRate } else if code == 2 { .MainDeckRate } else if code == 3 { .PickPosition } else { .HandWinRate }
+}
+
+/// Whether the measure is wins or uses out of a number of tries. Such a
+/// measure has a known sampling error, so it can be adjusted for sample size.
+pub fn Measure.is_share(m: Measure) -> bool {
+    !(m is .PickPosition)
+}
+
+pub fn Measure.higher_is_better(m: Measure) -> bool {
+    !(m is .PickPosition)
+}
+
+pub fn Measure.title(m: Measure) -> str {
+    match m {
+        .HandWinRate => "Win rate with the card in hand",
+        .DeckWinRate => "Win rate with the card in the deck",
+        .MainDeckRate => "Main deck rate",
+        .PickPosition => "Average pick position",
+    }
+}
+
+/// The name of what the sample counts.
+pub fn Measure.sample_noun(m: Measure) -> str {
+    match m {
+        .HandWinRate => "games in hand",
+        .DeckWinRate => "games in deck",
+        .MainDeckRate => "games in pool",
+        .PickPosition => "picks",
+    }
+}
+
+/// The fewest samples a card needs to be charted.
+pub fn Measure.least_sample(m: Measure) -> u64 {
+    match m {
+        .PickPosition => 50,
+        _ => 200,
+    }
+}
+
+/// How many samples the card has for the measure.
+pub fn Measure.sample(m: Measure, c: Card) -> u64 {
+    match m {
+        .HandWinRate => c.hand_games,
+        .DeckWinRate => c.deck_games,
+        .MainDeckRate => c.pool_games,
+        .PickPosition => c.picks,
+    }
+}
+
+/// The measured value: a share from 0 to 1, or a pick number. The card must
+/// have at least one sample.
+pub fn Measure.value(m: Measure, c: Card) -> f64 requires m.sample(c) > 0 {
+    let n = m.sample(c).to_f64()
+    match m {
+        .HandWinRate => c.hand_wins.to_f64() / n,
+        .DeckWinRate => c.deck_wins.to_f64() / n,
+        .MainDeckRate => c.deck_games.to_f64() / n,
+        .PickPosition => c.pick_total.to_f64() / n,
+    }
+}
+
+/// The colour groups of the filter, in the order of the filter codes 1 to 8.
+/// Code 0 means every card.
+pub fn group_name(code: u32) -> str {
+    match code {
+        1 => "W",
+        2 => "U",
+        3 => "B",
+        4 => "R",
+        5 => "G",
+        6 => "Multi",
+        7 => "Colorless",
+        8 => "Land",
+        _ => "",
+    }
+}
+
+/// The group as the page words it, for the sentence "63 red cards".
+pub fn group_word(code: u32) -> str {
+    match code {
+        1 => "white",
+        2 => "blue",
+        3 => "black",
+        4 => "red",
+        5 => "green",
+        6 => "multicolour",
+        7 => "colourless",
+        8 => "land",
+        _ => "",
+    }
+}

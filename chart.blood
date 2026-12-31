@@ -1,0 +1,680 @@
+/// Turns a snapshot of card counts into the page's four parts: a row of
+/// summary figures, the spread chart, the rank chart and the table.
+///
+/// The charts are SVG text and the other parts are HTML text. Every card mark
+/// carries `data-i`, the card's position in the snapshot, so the page can
+/// link the same card across the parts.
+namespace cubecurve.chart
+
+/// What the reader chose on the page.
+@derive(Copy)
+pub struct Options {
+    measure: cubecurve.cards.Measure,
+    /// 0 for every card, or a colour group code from 1 to 8.
+    group: u32 = 0,
+    /// How many tiers to split the cards into.
+    tiers: u64 = 5,
+    /// Whether shares are adjusted for sample size.
+    adjusted: bool = true,
+    /// Width of each chart in pixels.
+    width: f64 = 960.0,
+}
+
+/// One card as the charts show it.
+@derive(Copy)
+pub struct Mark {
+    /// Position of the card in the snapshot.
+    card: u64,
+    /// The value as measured.
+    measured: f64,
+    /// The value the charts place the card at.
+    value: f64,
+    /// The range that holds the true value 9 times in 10.
+    low: f64,
+    high: f64,
+    sample: u64,
+    /// 0 is the best tier.
+    tier: u64 = 0,
+}
+
+/// The cards of one view, best first, with the figures that describe them.
+pub struct View {
+    marks: Vec<Mark>,
+    /// Where each tier starts in `marks`.
+    tier_starts: Vec<u64>,
+    /// Average of the charted values.
+    center: f64,
+    /// Standard deviation of the charted values.
+    between: f64,
+    /// Half the width of a typical card's 9-in-10 range.
+    typical_range: f64,
+    /// Cards of the chosen group with too few samples to chart.
+    left_out: u64,
+}
+
+/// The width of a 9-in-10 range in standard deviations, each side.
+priv const NINE_IN_TEN: f64 = 1.645
+
+pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
+    let m = o.measure
+    // Adjust against every card of the cube, so a card's value is the same
+    // whichever colour group is on screen.
+    let ids: Vec<u64> = []
+    let measured: Vec<f64> = []
+    let tries: Vec<f64> = []
+    let left_out: u64 = 0
+    let wanted = cubecurve.cards.group_name(o.group)
+    for i in 0..snap.cards.len() {
+        let c = snap.cards[i]
+        if m.sample(c) >= m.least_sample() {
+            ids.push(i)
+            measured.push(m.value(c))
+            tries.push(m.sample(c).to_f64())
+        } else if o.group == 0 || c.group == wanted {
+            left_out = left_out + 1
+        }
+    }
+
+    let marks: Vec<Mark> = []
+    let range_total: f64 = 0.0
+    let adjusted = cubecurve.stats.adjust(measured, tries)
+    for k in 0..ids.len() {
+        let c = snap.cards[ids[k]]
+        if o.group != 0 && c.group != wanted { continue }
+        let value = measured[k]
+        let error: f64 = 0.0
+        if m.is_share() {
+            if o.adjusted {
+                value = adjusted.values[k]
+                error = adjusted.errors[k]
+            } else {
+                error = cubecurve.stats.share_error(measured[k], tries[k])
+            }
+        }
+        let half = NINE_IN_TEN * error
+        range_total = range_total + half
+        marks.push(Mark {
+            card: ids[k],
+            measured: measured[k],
+            value,
+            low: std.f64.max(0.0, value - half),
+            high: if m.is_share() { std.f64.min(1.0, value + half) } else { value + half },
+            sample: m.sample(c),
+        })
+    }
+
+    if m.higher_is_better() {
+        marks.sort_by { (a: Mark, b: Mark) -> std.Ordering => order(b.value, a.value) }
+    } else {
+        marks.sort_by { (a: Mark, b: Mark) -> std.Ordering => order(a.value, b.value) }
+    }
+
+    let values: Vec<f64> = Vec.with_capacity(marks.len())
+    for mark in marks { values.push(mark.value) }
+    let tier_starts = cubecurve.stats.natural_breaks(values, std.num.clamp(o.tiers, 1, MOST_TIERS))
+    for t in 0..tier_starts.len() {
+        let to = if t + 1 < tier_starts.len() { tier_starts[t + 1] } else { marks.len() }
+        for i in tier_starts[t]..to { marks[i].tier = t }
+    }
+
+    let count = marks.len()
+    View {
+        marks,
+        tier_starts,
+        center: cubecurve.stats.mean(values),
+        between: cubecurve.stats.spread(values),
+        typical_range: if count > 0 { range_total / count.to_f64() } else { 0.0 },
+        left_out,
+    }
+}
+
+priv fn order(a: f64, b: f64) -> std.Ordering {
+    if a < b { .Less } else if a > b { .Greater } else { .Equal }
+}
+
+/// The most tiers the page offers. The page has five tier colours, which is
+/// as many steps of one hue as stay easy to tell apart.
+pub const MOST_TIERS: u64 = 5
+
+/// Which of the five tier colours a tier takes: the best tier takes colour 0
+/// and the worst takes colour 4, with the others spread evenly between.
+pub fn tier_colour(tier: u64, tiers: u64) -> u64 {
+    if tiers <= 1 { 0 } else { (tier * 4 + (tiers - 1) / 2) / (tiers - 1) }
+}
+
+// ---------------------------------------------------------------- text ----
+
+priv fn num(mut s: str, x: f64, places: u8) {
+    std.text.push_f64(mut s, x, places)
+}
+
+/// A value as the page shows it: `58.3%` for a share, `4.23` for a pick.
+pub fn show_value(mut s: str, m: cubecurve.cards.Measure, v: f64) {
+    if m.is_share() {
+        num(mut s, v * 100.0, 1)
+        s.push("%")
+    } else {
+        num(mut s, v, 2)
+    }
+}
+
+/// A difference between two values: `+2.1 pts` or `−0.40 picks`.
+pub fn show_gap(mut s: str, m: cubecurve.cards.Measure, d: f64) {
+    s.push(if d < 0.0 { "−" } else { "+" })
+    if m.is_share() {
+        num(mut s, std.f64.abs(d) * 100.0, 1)
+        s.push(" pts")
+    } else {
+        num(mut s, std.f64.abs(d), 2)
+        s.push(" picks")
+    }
+}
+
+/// A whole number with thousands separators: `12,345`.
+pub fn show_count(mut s: str, n: u64) {
+    if n >= 1000 {
+        show_count(mut s, n / 1000)
+        s.push(",")
+        let rest = n % 1000
+        if rest < 100 { s.push("0") }
+        if rest < 10 { s.push("0") }
+        std.text.push_u64(mut s, rest)
+    } else {
+        std.text.push_u64(mut s, n)
+    }
+}
+
+/// `text` with the characters that mean something in HTML replaced.
+pub fn escaped(text: str) -> str {
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+}
+
+priv fn ordinal(mut s: str, n: u64) {
+    std.text.push_u64(mut s, n)
+    let last_two = n % 100
+    let last = n % 10
+    s.push(if last_two >= 11 && last_two <= 13 { "th" } else if last == 1 { "st" } else if last == 2 { "nd" } else if last == 3 { "rd" } else { "th" })
+}
+
+// ------------------------------------------------------------- summary ----
+
+priv fn tile(mut s: str, label: str, value: str, note: str) {
+    s.push("<div class=\"stat\"><span class=\"k\">$label</span><span class=\"v\">$value</span>")
+    if !note.is_empty() { s.push("<span class=\"d\">$note</span>") }
+    s.push("</div>")
+}
+
+/// The difference between the cards at two ranks (counted from 1).
+priv fn gap_tile(mut s: str, snap: cubecurve.cards.Snapshot, v: View, m: cubecurve.cards.Measure, from: u64, to: u64) {
+    let label = "Gap, "
+    ordinal(mut label, from)
+    label.push(" to ")
+    ordinal(mut label, to)
+    let value = ""
+    show_gap(mut value, m, v.marks[to - 1].value - v.marks[from - 1].value)
+    let a = escaped(snap.cards[v.marks[from - 1].card].name)
+    let b = escaped(snap.cards[v.marks[to - 1].card].name)
+    tile(mut s, label, value, "$a to $b")
+}
+
+/// The row of figures above the charts.
+pub fn summary(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
+    let m = o.measure
+    let s = ""
+    let n = v.marks.len()
+
+    let count = ""
+    show_count(mut count, n)
+    let word = cubecurve.cards.group_word(o.group)
+    let label = if word.is_empty() { "Cards" } else { "Cards, $word" }
+    let note = ""
+    if v.left_out > 0 {
+        note.push("${v.left_out} left out: under ${m.least_sample()} ${m.sample_noun()}")
+    }
+    tile(mut s, label, count, note)
+    if n == 0 { return s }
+
+    let average = ""
+    show_value(mut average, m, v.center)
+    tile(mut s, "Average", average, "")
+
+    let between = "±"
+    if m.is_share() {
+        num(mut between, v.between * 100.0, 1)
+        between.push(" pts")
+    } else {
+        num(mut between, v.between, 2)
+        between.push(" picks")
+    }
+    tile(mut s, "Spread between cards", between, "about two thirds of the cards are within this of the average")
+
+    if m.is_share() {
+        let own = "±"
+        num(mut own, v.typical_range * 100.0, 1)
+        own.push(" pts")
+        tile(mut s, "Doubt about one card", own, "a typical card's true value is within this of its dot, 9 times in 10")
+    }
+
+    if n >= 30 {
+        gap_tile(mut s, snap, v, m, 1, 10)
+        gap_tile(mut s, snap, v, m, 10, 30)
+    } else if n >= 10 {
+        gap_tile(mut s, snap, v, m, 1, 5)
+        gap_tile(mut s, snap, v, m, 5, 10)
+    }
+    s
+}
+
+// --------------------------------------------------------------- scale ----
+
+/// A straight mapping from values to pixels.
+@derive(Copy)
+priv struct Scale { from: f64, to: f64, a: f64, b: f64 }
+
+priv fn Scale.at(sc: Scale, v: f64) -> f64 {
+    if sc.to == sc.from { return (sc.a + sc.b) / 2.0 }
+    sc.a + (v - sc.from) / (sc.to - sc.from) * (sc.b - sc.a)
+}
+
+priv fn tick_label(mut s: str, m: cubecurve.cards.Measure, v: f64, step: f64) {
+    if m.is_share() {
+        num(mut s, v * 100.0, if step < 0.01 { 1 } else { 0 })
+        s.push("%")
+    } else {
+        num(mut s, v, if step < 1.0 { 1 } else { 0 })
+    }
+}
+
+priv fn open_svg(mut s: str, w: f64, h: f64, label: str) {
+    s.push("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"$label\" viewBox=\"0 0 ")
+    num(mut s, w, 0)
+    s.push(" ")
+    num(mut s, h, 0)
+    s.push("\" width=\"")
+    num(mut s, w, 0)
+    s.push("\" height=\"")
+    num(mut s, h, 0)
+    s.push("\">")
+}
+
+priv fn line(mut s: str, class: str, x1: f64, y1: f64, x2: f64, y2: f64) {
+    s.push("<line class=\"$class\" x1=\"")
+    num(mut s, x1, 1)
+    s.push("\" y1=\"")
+    num(mut s, y1, 1)
+    s.push("\" x2=\"")
+    num(mut s, x2, 1)
+    s.push("\" y2=\"")
+    num(mut s, y2, 1)
+    s.push("\"/>")
+}
+
+priv fn text(mut s: str, class: str, x: f64, y: f64, content: str) {
+    s.push("<text class=\"$class\" x=\"")
+    num(mut s, x, 1)
+    s.push("\" y=\"")
+    num(mut s, y, 1)
+    s.push("\">$content</text>")
+}
+
+priv fn circle(mut s: str, class: str, x: f64, y: f64, r: f64, card: u64) {
+    s.push("<circle class=\"$class\" cx=\"")
+    num(mut s, x, 1)
+    s.push("\" cy=\"")
+    num(mut s, y, 1)
+    s.push("\" r=\"")
+    num(mut s, r, 1)
+    s.push("\" data-i=\"$card\"/>")
+}
+
+/// The strip of tier names and colours along the top of a chart. `edges`
+/// holds the pixel where each tier starts, then where the last one ends.
+priv fn tier_strip(mut s: str, edges: [f64], tiers: u64, top: f64, bottom: f64) {
+    for t in 0..tiers {
+        let a = std.f64.min(edges[t], edges[t + 1])
+        let b = std.f64.max(edges[t], edges[t + 1])
+        let colour = tier_colour(t, tiers)
+        s.push("<rect class=\"t$colour\" x=\"")
+        num(mut s, a + 1.0, 1)
+        s.push("\" y=\"")
+        num(mut s, top + 16.0, 1)
+        s.push("\" width=\"")
+        num(mut s, std.f64.max(0.5, b - a - 2.0), 1)
+        s.push("\" height=\"3\" rx=\"1.5\"/>")
+        let name = if b - a >= 46.0 { "Tier ${t + 1}" } else if b - a >= 12.0 { "${t + 1}" } else { "" }
+        if !name.is_empty() { text(mut s, "tier mid", (a + b) / 2.0, top + 11.0, name) }
+        if t > 0 { line(mut s, "grid", edges[t], top + 16.0, edges[t], bottom) }
+    }
+}
+
+// -------------------------------------------------------- spread chart ----
+
+/// Every card as a dot along the value axis, with the density curve above.
+/// Better is always to the right.
+pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
+    let m = o.measure
+    let n = v.marks.len()
+    let w = std.f64.max(320.0, o.width)
+    let s = ""
+    if n == 0 {
+        open_svg(mut s, w, 60.0, "No cards to chart")
+        text(mut s, "note mid", w / 2.0, 34.0, "No cards in this group have enough data.")
+        s.push("</svg>")
+        return s
+    }
+
+    let best = v.marks[0].value
+    let worst = v.marks[n - 1].value
+    let lo = std.f64.min(best, worst)
+    let hi = std.f64.max(best, worst)
+    let pad = if hi > lo { (hi - lo) * 0.05 } else { 0.01 }
+    let left: f64 = 24.0
+    let right = w - 24.0
+    let sc = if m.higher_is_better() {
+        Scale { from: lo - pad, to: hi + pad, a: left, b: right }
+    } else {
+        Scale { from: hi + pad, to: lo - pad, a: left, b: right }
+    }
+
+    // Dots, stacked from the worst (left) to the best (right).
+    let r: f64 = if n <= 260 { 4.0 } else { 3.0 }
+    let xs: Vec<f64> = Vec.with_capacity(n)
+    for k in 0..n { xs.push(sc.at(v.marks[n - 1 - k].value)) }
+    let heights = cubecurve.stats.stack(xs, 2.0 * r + 1.5)
+    let tallest: f64 = 0.0
+    for h in heights { tallest = std.f64.max(tallest, h) }
+
+    let curve_top: f64 = 46.0
+    let curve_h: f64 = 64.0
+    let curve_base = curve_top + curve_h
+    let dots_base = curve_base + 18.0 + tallest + r
+    let axis_y = dots_base + r + 22.0
+    let height = axis_y + 40.0
+
+    open_svg(mut s, w, height, "${m.title()}: one dot for each card, better to the right")
+
+    // Tier strip and separators.
+    let tiers = v.tier_starts.len()
+    let edges: Vec<f64> = Vec.with_capacity(tiers + 1)
+    edges.push(right)
+    for t in 1..tiers {
+        let at = v.tier_starts[t]
+        edges.push((sc.at(v.marks[at - 1].value) + sc.at(v.marks[at].value)) / 2.0)
+    }
+    edges.push(left)
+    tier_strip(mut s, edges, tiers, 0.0, axis_y)
+
+    // Density curve, and the bell curve with the same average and spread.
+    let values: Vec<f64> = Vec.with_capacity(n)
+    for mark in v.marks { values.push(mark.value) }
+    let steps: u64 = 160
+    if v.between > 0.0 {
+        // Half the usual smoothing: the point of the curve is to show the
+        // groups and the gaps, which the usual width smooths away.
+        let smooth = cubecurve.stats.smoothing_width(values) * 0.5
+        let dense = cubecurve.stats.density(values, lo - pad, hi + pad, steps, smooth)
+        let peak: f64 = 0.0
+        let bells: Vec<f64> = Vec.with_capacity(steps + 1)
+        for k in 0..=steps {
+            let at = lo - pad + (hi - lo + 2.0 * pad) * k.to_f64() / steps.to_f64()
+            let b = cubecurve.stats.bell(at, v.center, v.between)
+            bells.push(b)
+            peak = std.f64.max(peak, std.f64.max(b, dense[k]))
+        }
+        let outline = ""
+        let fit = ""
+        for k in 0..=steps {
+            let at = lo - pad + (hi - lo + 2.0 * pad) * k.to_f64() / steps.to_f64()
+            let x = sc.at(at)
+            outline.push(if k == 0 { "M" } else { "L" })
+            num(mut outline, x, 1)
+            outline.push(",")
+            num(mut outline, curve_base - dense[k] / peak * curve_h, 1)
+            fit.push(if k == 0 { "M" } else { "L" })
+            num(mut fit, x, 1)
+            fit.push(",")
+            num(mut fit, curve_base - bells[k] / peak * curve_h, 1)
+        }
+        s.push("<path class=\"wash\" d=\"$outline")
+        s.push("L")
+        num(mut s, sc.at(hi + pad), 1)
+        s.push(",")
+        num(mut s, curve_base, 1)
+        s.push("L")
+        num(mut s, sc.at(lo - pad), 1)
+        s.push(",")
+        num(mut s, curve_base, 1)
+        s.push("Z\"/><path class=\"curve\" d=\"$outline\"/><path class=\"ref\" d=\"$fit\"/>")
+    }
+    line(mut s, "axis", left, curve_base, right, curve_base)
+
+    // The average.
+    let cx = sc.at(v.center)
+    line(mut s, "ref", cx, curve_top - 8.0, cx, dots_base + r)
+    let average = "average "
+    show_value(mut average, m, v.center)
+    let on_right = cx < w / 2.0
+    text(mut s, if on_right { "note" } else { "note end" }, if on_right { cx + 5.0 } else { cx - 5.0 }, curve_top - 10.0, average)
+
+    // Dots, then larger unseen circles that catch the pointer.
+    for k in 0..n {
+        let mark = v.marks[n - 1 - k]
+        circle(mut s, "dot t${tier_colour(mark.tier, tiers)}", xs[k], dots_base - heights[k], r, mark.card)
+    }
+    for k in 0..n {
+        circle(mut s, "hit", xs[k], dots_base - heights[k], r + 5.0, v.marks[n - 1 - k].card)
+    }
+
+    // The two ends, by name.
+    let name_y = dots_base + r + 13.0
+    text(mut s, "name end", xs[n - 1] + r, name_y, escaped(snap.cards[v.marks[0].card].name))
+    if n > 1 && xs[n - 1] - xs[0] > 260.0 {
+        text(mut s, "name", xs[0] - r, name_y, escaped(snap.cards[v.marks[n - 1].card].name))
+    }
+
+    // Axis.
+    line(mut s, "axis", left, axis_y, right, axis_y)
+    let step = cubecurve.stats.tick_step(hi - lo + 2.0 * pad, std.num.max(3, (w / 120.0).to_u64()))
+    let tick = std.f64.ceil((lo - pad) / step) * step
+    while tick <= hi + pad {
+        let x = sc.at(tick)
+        line(mut s, "axis", x, axis_y, x, axis_y + 4.0)
+        let label = ""
+        tick_label(mut label, m, tick, step)
+        text(mut s, "tick mid", x, axis_y + 17.0, label)
+        tick = tick + step
+    }
+    let title = m.title()
+    if m.is_share() && o.adjusted { title.push(", adjusted for sample size") }
+    text(mut s, "title mid", w / 2.0, axis_y + 35.0, title)
+    text(mut s, "title end", right, axis_y + 35.0, "better →")
+    text(mut s, "title", left, axis_y + 35.0, "← worse")
+    s.push("</svg>")
+    s
+}
+
+// ---------------------------------------------------------- rank chart ----
+
+/// The cards in rank order, best at the left, with each card's value and its
+/// 9-in-10 range. A steep part of the line is a real difference; a flat part
+/// is a group of similar cards.
+pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
+    let m = o.measure
+    let n = v.marks.len()
+    let w = std.f64.max(320.0, o.width)
+    let s = ""
+    if n == 0 {
+        open_svg(mut s, w, 10.0, "No cards to chart")
+        s.push("</svg>")
+        return s
+    }
+
+    let left: f64 = 52.0
+    let right = w - 20.0
+    let top: f64 = 30.0
+    let bottom: f64 = top + 280.0
+    let height = bottom + 44.0
+    let step = (right - left) / n.to_f64()
+
+    let lo = v.marks[0].low
+    let hi = v.marks[0].high
+    for mark in v.marks {
+        lo = std.f64.min(lo, mark.low)
+        hi = std.f64.max(hi, mark.high)
+    }
+    let pad = if hi > lo { (hi - lo) * 0.06 } else { 0.01 }
+    let sc = if m.higher_is_better() {
+        Scale { from: lo - pad, to: hi + pad, a: bottom, b: top }
+    } else {
+        Scale { from: hi + pad, to: lo - pad, a: bottom, b: top }
+    }
+
+    open_svg(mut s, w, height, "${m.title()}: cards in rank order, best first")
+
+    // Value gridlines and labels.
+    let tick_gap = cubecurve.stats.tick_step(hi - lo + 2.0 * pad, 6)
+    let tick = std.f64.ceil((lo - pad) / tick_gap) * tick_gap
+    while tick <= hi + pad {
+        let y = sc.at(tick)
+        line(mut s, "grid", left, y, right, y)
+        let label = ""
+        tick_label(mut label, m, tick, tick_gap)
+        text(mut s, "tick end", left - 8.0, y + 4.0, label)
+        tick = tick + tick_gap
+    }
+
+    // Tier strip and separators.
+    let tiers = v.tier_starts.len()
+    let edges: Vec<f64> = Vec.with_capacity(tiers + 1)
+    for t in 0..tiers { edges.push(left + step * v.tier_starts[t].to_f64()) }
+    edges.push(right)
+    tier_strip(mut s, edges, tiers, 0.0, bottom)
+
+    // The average.
+    let cy = sc.at(v.center)
+    line(mut s, "ref", left, cy, right, cy)
+    let average = "average "
+    show_value(mut average, m, v.center)
+    text(mut s, "note end", right, cy - 6.0, average)
+
+    // Ranges, then dots.
+    let ringed = step >= 9.5
+    for i in 0..n {
+        let mark = v.marks[i]
+        let x = left + step * (i.to_f64() + 0.5)
+        if mark.high > mark.low {
+            line(mut s, "range t${tier_colour(mark.tier, tiers)}", x, sc.at(mark.low), x, sc.at(mark.high))
+        }
+    }
+    for i in 0..n {
+        let mark = v.marks[i]
+        let x = left + step * (i.to_f64() + 0.5)
+        let class = if ringed { "dot" } else { "dot bare" }
+        circle(mut s, "$class t${tier_colour(mark.tier, tiers)}", x, sc.at(mark.value), if ringed { 4.0 } else { 2.5 }, mark.card)
+    }
+
+    // The first card of each tier, by name.
+    let last_x: f64 = -1000.0
+    let last_y: f64 = -1000.0
+    for t in 0..tiers {
+        let i = v.tier_starts[t]
+        let mark = v.marks[i]
+        let name = snap.cards[mark.card].name
+        let x = left + step * (i.to_f64() + 0.5)
+        let y = sc.at(mark.value)
+        let wide = name.len().to_f64() * 6.4
+        let fits_right = x + 8.0 + wide < right
+        let lx = if fits_right { x + 8.0 } else { x - 8.0 }
+        let ly = if fits_right { y - 8.0 } else { y + 16.0 }
+        if std.f64.abs(lx - last_x) < wide + 20.0 && std.f64.abs(ly - last_y) < 14.0 { continue }
+        text(mut s, if fits_right { "name" } else { "name end" }, lx, ly, escaped(name))
+        last_x = lx
+        last_y = ly
+    }
+
+    // Rank axis.
+    line(mut s, "axis", left, bottom, right, bottom)
+    let every = std.num.max(1, cubecurve.stats.tick_step(n.to_f64(), std.num.max(2, (w / 110.0).to_u64())).to_u64())
+    let rank: u64 = 1
+    while rank <= n {
+        text(mut s, "tick mid", left + step * (rank.to_f64() - 0.5), bottom + 17.0, "$rank")
+        rank = if rank == 1 && every > 1 { every } else { rank + every }
+    }
+    text(mut s, "title mid", (left + right) / 2.0, bottom + 36.0, "Rank, best first")
+
+    // One unseen column for each card, to catch the pointer.
+    for i in 0..n {
+        s.push("<rect class=\"hit\" x=\"")
+        num(mut s, left + step * i.to_f64(), 2)
+        s.push("\" y=\"")
+        num(mut s, top, 1)
+        s.push("\" width=\"")
+        num(mut s, step, 2)
+        s.push("\" height=\"")
+        num(mut s, bottom - top, 1)
+        s.push("\" data-i=\"${v.marks[i].card}\"/>")
+    }
+    s.push("</svg>")
+    s
+}
+
+// --------------------------------------------------------------- table ----
+
+/// Every charted card as a table row, best first. The page also reads the
+/// rows to fill the hover card, so each row carries the card's name and type.
+pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
+    let m = o.measure
+    let shows_adjusted = m.is_share() && o.adjusted
+    let tiers = v.tier_starts.len()
+    let s = "<thead><tr><th class=\"n\">Rank</th><th>Card</th><th>Tier</th>"
+    if shows_adjusted {
+        s.push("<th class=\"n\">Adjusted</th><th class=\"n\">Measured</th>")
+    } else {
+        s.push("<th class=\"n\">${m.title()}</th>")
+    }
+    if m.is_share() { s.push("<th class=\"n\">Likely range</th>") }
+    s.push("<th class=\"n\">Against average</th><th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
+
+    for i in 0..v.marks.len() {
+        let mark = v.marks[i]
+        let c = snap.cards[mark.card]
+        let colour = tier_colour(mark.tier, tiers)
+        let value = ""
+        show_value(mut value, m, mark.value)
+        let range = ""
+        if m.is_share() {
+            show_value(mut range, m, mark.low)
+            range.push(" to ")
+            show_value(mut range, m, mark.high)
+        }
+        let gap = ""
+        show_gap(mut gap, m, mark.value - v.center)
+        let sample = ""
+        show_count(mut sample, mark.sample)
+
+        s.push("<tr data-i=\"${mark.card}\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")
+        s.push(" data-rank=\"${i + 1}\" data-tier=\"${mark.tier + 1}\" data-colour=\"$colour\" data-value=\"$value\"")
+        s.push(" data-range=\"$range\" data-gap=\"$gap\" data-sample=\"$sample ${m.sample_noun()}\" tabindex=\"0\">")
+        s.push("<td class=\"n\">${i + 1}</td><td>${escaped(c.name)}</td>")
+        s.push("<td><i class=\"sw t$colour\"></i>Tier ${mark.tier + 1}</td><td class=\"n\">$value</td>")
+        if shows_adjusted {
+            let measured = ""
+            show_value(mut measured, m, mark.measured)
+            s.push("<td class=\"n\">$measured</td>")
+        }
+        if m.is_share() { s.push("<td class=\"n\">$range</td>") }
+        s.push("<td class=\"n\">$gap</td><td class=\"n\">$sample</td></tr>")
+    }
+    s.push("</tbody>")
+    s
+}
+
+priv fn capital(word: str) -> str {
+    if word.is_empty() { return "" }
+    let first = word.byte(0)
+    if first < 'a' || first > 'z' { return word.clone() }
+    let out = ""
+    out.push_byte(first - 32)
+    out.push(word[1..])
+    out
+}
