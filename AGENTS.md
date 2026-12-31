@@ -16,7 +16,8 @@ builds on the card data under these conditions:
   requests of the script per run, run it by hand, and get permission (their Discord) before any scheduled download.
 - 17lands can ask anyone to stop.
 
-The terms of service have not been read. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
+The terms of service (read 2027-01-01) say in general terms that a user will not "modify, publish, transmit" the
+site's content; Kyle chose on 2027-01-01 to publish under the usage guidelines and to ask 17lands with a link. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
 datasets (CC BY 4.0).
 
 ## Page design

@@ -27,7 +27,7 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 ## What the page shows
 
-The page has one row of choices and four tabs.
+The page has one group of choices and five tabs.
 
 | Tab | What to read from it |
 |---|---|
