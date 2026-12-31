@@ -100,6 +100,7 @@ function openTab(name, focus = false) {
     if (on && focus) tab.focus();
   }
   history.replaceState(null, "", `#${name}`);
+  views.dataset.tab = name;
   pinned = null;
   hideTip();
   showFound();
@@ -460,6 +461,24 @@ function factsOf(name) {
 
 const has = (fact) => fact && !fact.few;
 
+// A disc in the card's colours, cut into slices like the dots of the charts.
+function disc(x, y, r, colors) {
+  const n = colors.length;
+  let s = "";
+  if (n <= 1) {
+    s = `<circle class="c${n ? colors : "C"}" cx="${x}" cy="${y}" r="${r}"/>`;
+  } else {
+    const start = n === 2 ? Math.PI / 2 : -Math.PI / 2;
+    const turn = (2 * Math.PI) / n;
+    for (let i = 0; i < n; i += 1) {
+      const a = start + turn * i;
+      const b = a + turn;
+      s += `<path class="c${colors[i]}" d="M${x},${y}L${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}A${r},${r} 0 0 1 ${(x + r * Math.cos(b)).toFixed(2)},${(y + r * Math.sin(b)).toFixed(2)}Z"/>`;
+    }
+  }
+  return `${s}<circle class="edge" cx="${x}" cy="${y}" r="${r}"/>`;
+}
+
 // Short statements of what the figures say. No advice.
 function compareSummary(cards, pick) {
   const said = [];
@@ -514,12 +533,16 @@ function rangeChart(cards, width) {
     s += `<text class="tick mid" x="${x(tick).toFixed(1)}" y="${bottom + 16}">${percent(tick, step < 0.01 ? 1 : 0)}</text>`;
   }
   s += `<line class="axis" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>`;
+  // The best card's likely range as a band down the chart: a card whose
+  // range reaches into the band is not clearly behind.
+  const first = shown[0].hand;
+  if (shown.length > 1) s += `<rect class="band" x="${x(first.low).toFixed(1)}" y="8" width="${(x(first.high) - x(first.low)).toFixed(1)}" height="${bottom - 8}"/>`;
   shown.forEach((card, row) => {
     const y = 22 + row * 26;
     const name = card.name.length > label / 6.4 ? `${card.name.slice(0, Math.floor(label / 6.4) - 1)}…` : card.name;
     s += `<text class="name end" x="${label}" y="${y + 4}">${esc(name)}</text>`;
     s += `<line class="range" x1="${x(card.hand.low).toFixed(1)}" y1="${y}" x2="${x(card.hand.high).toFixed(1)}" y2="${y}"/>`;
-    s += `<circle class="pt" cx="${x(card.hand.value).toFixed(1)}" cy="${y}" r="5"/>`;
+    s += disc(Number(x(card.hand.value).toFixed(1)), y, 6, card.colors);
   });
   s += `<text class="title mid" x="${(left + right) / 2}" y="${bottom + 33}">Win rate in hand, with the likely range</text></svg>`;
   return s;
@@ -557,7 +580,7 @@ function wheelChart(cards, width, pick) {
     const path = card.wheel.map((chance, at) => `${at ? "L" : "M"}${x(at + 1).toFixed(1)},${y(chance).toFixed(1)}`).join("");
     const dash = DASHES[cards.indexOf(card)];
     s += `<path class="curve" d="${path}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
-    s += `<circle class="pt" cx="${x(pick).toFixed(1)}" cy="${y(card.wheel[pick - 1]).toFixed(1)}" r="4"/>`;
+    s += disc(Number(x(pick).toFixed(1)), Number(y(card.wheel[pick - 1]).toFixed(1)), 5, card.colors);
     const end = ends.find((e) => e.i === i);
     const room = Math.floor((label - 34) / 6.4);
     const name = card.name.length > room ? `${card.name.slice(0, room - 1)}…` : card.name;
@@ -590,7 +613,7 @@ function compareTable(cards, pick) {
   cards.forEach((card, i) => {
     const dash = DASHES[i];
     head += `<th scope="col"><img src="${esc(address(card.name, "normal"))}" alt="${esc(`The card ${card.name}`)}" width="146" height="204" loading="lazy">`;
-    head += `<span class="compare-name">${esc(card.name)}</span><span class="compare-types">${esc(card.types)}</span>`;
+    head += `<span class="compare-name"><svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, card.colors)}</svg>${esc(card.name)}</span><span class="compare-types">${esc(card.types)}</span>`;
     head += `<svg class="compare-key" viewBox="0 0 40 6" width="40" height="6" aria-hidden="true"><line class="curve" x1="1" y1="3" x2="39" y2="3"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>`;
     head += `<button type="button" class="compare-remove" data-name="${esc(card.name)}">Remove</button></th>`;
   });
@@ -616,7 +639,9 @@ function drawCompare() {
     return;
   }
   const pick = Number($("compare-pick").value);
-  const cards = compared.map(factsOf);
+  // Best win rate in hand first; a card with no rank goes last.
+  const rate = (card) => (has(card.hand) ? card.hand.value : -1);
+  const cards = compared.map(factsOf).sort((a, b) => rate(b) - rate(a));
   const width = Math.min(760, Math.max(300, box.clientWidth));
   const said = cards.length >= 2 ? compareSummary(cards, pick) : ["Add a second card to compare."];
   box.innerHTML =

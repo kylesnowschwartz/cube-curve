@@ -335,3 +335,8 @@ header { position: relative; }
 
 /* A card with too few samples for a rank: listed last, in quieter type. */
 tbody tr.unranked td { color: var(--ink-2); }
+
+/* The Compare tab has its own "Add a card" box. */
+.views[data-tab="compare"] .viewbar .find, .views[data-tab="compare"] #find-note { display: none; }
+.compare-charts svg .band { fill: var(--wash); }
+.compare-name .sw { margin-right: 5px; vertical-align: -1px; }
