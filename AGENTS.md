@@ -35,5 +35,5 @@ Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
 - Check each formula against `stats.blood` and `chart.blood` when the code or
   the text changes.
 - Use example values only. No 17lands figures on the page.
-- The steps in the "Author's tl;dr" of the guide and in "How to use this
-  page" of `web/index.html` are the same text. Change both together.
+- The steps for the common tasks are in "How to use this page" of
+  `web/index.html` only. The guide does not repeat them.

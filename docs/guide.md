@@ -2,28 +2,6 @@
 
 We built this page to answer one question about the Powered Cube: how far apart are the cards, and how much of that distance can we trust? This note records what each chart shows, what to look for in it, and the statistical choices we made, with the trade-off of each.
 
-> **Author's tl;dr**
->
-> **Choose between two cards**
-> 1. Set "Cards" to All and "Measure" to Win rate in hand.
-> 2. Type the name of the first card into "Find a card". Read its win rate and its tier in the hover card.
-> 3. Do the same for the second card.
-> 4. Take the card with the higher win rate if the two differ by more than about 1.5 times the "Uncertainty per card" figure, or if a solid tier line sits between them.
-> 5. If they do not, the data cannot separate them. Choose by your colours and your curve.
-> 6. If you want both cards, read "Chance it wheels" in each hover card. Take first the card that is less likely to come back.
->
-> **Learn a colour**
-> 1. Choose the colour under "Cards".
-> 2. Open the Rank tab.
-> 3. Find the point where the curve flattens. The cards before it are the ones to take over anything else in the colour.
-> 4. Treat the flat part after it as a pool of near-equal cards.
->
-> **Cut a deck to size**
-> 1. Set "Decks" to your colour pair and "Cards" to All.
-> 2. Open the Table tab.
-> 3. Cut first the cards that are lowest in the table.
-> 4. Look up a card that is not in the table with "Find a card". If the note says "Too little data in this view", the page cannot rank it.
-
 ## Why a ranked list misleads
 
 A ranked list is an ordinal scale. It records which card is ahead and discards the interval between cards, and the interval is the quantity a drafter acts on. The step from 1st to 2nd in a colour can be three points of win rate while the step from 30th to 31st is a hundredth of a point, and a list draws both as one row.
