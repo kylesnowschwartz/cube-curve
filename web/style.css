@@ -261,6 +261,15 @@ header { position: relative; }
   margin: 0 0 12px; padding: 10px 14px; overflow-x: auto; background: var(--wash); border-radius: 8px;
   font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink);
 }
+/* The steps for the three common tasks: in a closed block on the charts
+   page, and in the summary box of the guide. */
+.tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px 28px; }
+.tasks h3 { font-size: 14px; margin: 0 0 6px; }
+.tasks ol { margin: 0 0 10px; padding-left: 20px; }
+.tasks li { margin-bottom: 5px; }
+.use { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.use summary { cursor: pointer; padding: 10px 16px; font-weight: 600; }
+.use summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 10px; }
+.use .tasks { padding: 4px 18px 8px; border-top: 1px solid var(--grid); padding-top: 14px; }
 .guide .tldr { margin: 18px 0 0; padding: 14px 18px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.guide .tldr h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 8px; padding: 0; border: 0; }
-.guide .tldr p { font-size: 15px; }
+.guide .tldr h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; padding: 0; border: 0; }

@@ -104,16 +104,28 @@ while i < len(lines):
         body.append(f'<figure class="fig">{FIGURES[n]()}<figcaption>{inline(caption[0].upper() + caption[1:])} The values are examples.</figcaption></figure>')
         i += 1
     elif line.startswith(">"):
-        paras = [[]]
+        parts = []
+        steps = []
         while i < len(lines) and lines[i].startswith(">"):
             text = lines[i][1:].strip()
-            if text:
-                paras[-1].append(text)
-            else:
-                paras.append([])
             i += 1
-        head = re.sub(r"\*\*", "", paras[0].pop(0))
-        tldr = f'<aside class="tldr" aria-labelledby="tldr"><h2 id="tldr">{html.escape(head, quote=False)}</h2>' + "".join(f"<p>{inline(' '.join(p))}</p>" for p in paras if p) + "</aside>"
+            step = re.match(r"\d+\. (.*)", text)
+            if step:
+                steps.append(step.group(1))
+                continue
+            if steps:
+                parts.append("<ol>" + "".join(f"<li>{inline(s)}</li>" for s in steps) + "</ol>")
+                steps = []
+            head = re.match(r"\*\*(.*)\*\*$", text)
+            if head and not parts:
+                parts.append(f'<h2 id="tldr">{html.escape(head.group(1), quote=False)}</h2><div class="tasks">')
+            elif head:
+                parts.append(f"</div><div><h3>{html.escape(head.group(1), quote=False)}</h3>" if parts[-1].endswith("</ol>") else f"<div><h3>{html.escape(head.group(1), quote=False)}</h3>")
+            elif text:
+                parts.append(f"<p>{inline(text)}</p>")
+        if steps:
+            parts.append("<ol>" + "".join(f"<li>{inline(s)}</li>" for s in steps) + "</ol>")
+        tldr = '<aside class="tldr" aria-labelledby="tldr">' + "".join(parts) + "</div></div></aside>"
     elif line.startswith("    "):
         rows = []
         while i < len(lines) and lines[i].startswith("    "):
