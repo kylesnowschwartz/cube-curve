@@ -20,7 +20,7 @@
         <option value="run">Whole run</option>
       </select>
     </label>
-    <label>Decks
+    <label><span>Decks <button type="button" class="help" aria-label="About: Decks" data-help="Game figures count only decks of the chosen colour pair. Pick figures are from all drafts. Colour pairs have data for the last two weeks only.">?</button></span>
       <select name="decks">
         <option value="">All decks</option>
         <option value="WU">White-blue</option>
@@ -37,8 +37,8 @@
     </label>
     <label>Measure
       <select name="measure">
-        <option value="0">Win rate with the card in hand</option>
-        <option value="1">Win rate with the card in the deck</option>
+        <option value="0">Win rate in hand</option>
+        <option value="1">Win rate in deck</option>
         <option value="2">Main deck rate</option>
         <option value="3">Average pick position</option>
       </select>
@@ -57,12 +57,13 @@
         <label><input type="radio" name="group" value="8"><span>Lands</span></label>
       </div>
     </fieldset>
-    <label>Tiers
+    <label><span>Tiers <button type="button" class="help" aria-label="About: Tiers" data-help="How many groups to split the shown cards into. The split keeps the cards inside each tier closest together.">?</button></span>
       <select name="tiers">
         <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option>
       </select>
     </label>
     <label class="check"><input type="checkbox" name="adjusted" checked> Adjust for sample size</label>
+    <button type="button" class="help" aria-label="About: Adjust for sample size" data-help="Moves each rate toward the average of all cards. A card with few games moves far; a card with many games hardly moves.">?</button>
   </form>
 
   <section id="summary" class="stats" aria-label="Summary"></section>
@@ -88,53 +89,56 @@
       <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cR" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Red</span>
       <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cG" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Green</span>
       <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><circle class="cC" cx="6" cy="6" r="5.5"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Colourless</span>
-      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><path class="cW" d="M6,6L6,11.5A5.5,5.5 0 0 1 6,0.5Z"/><path class="cR" d="M6,6L6,0.5A5.5,5.5 0 0 1 6,11.5Z"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>a split dot has each of the card's colours, here white and red</span>
+      <span><svg class="sw" viewBox="0 0 12 12" aria-hidden="true"><path class="cW" d="M6,6L6,11.5A5.5,5.5 0 0 1 6,0.5Z"/><path class="cR" d="M6,6L6,0.5A5.5,5.5 0 0 1 6,11.5Z"/><circle class="edge" cx="6" cy="6" r="5.5"/></svg>Multicolour: one part for each colour</span>
     </p>
 
     <section class="card" id="panel-spread" role="tabpanel" aria-labelledby="tab-spread">
-      <h2>Where the cards sit</h2>
-      <p class="sub">One dot for each card. Dots that sit together are cards of about the same strength; an empty stretch is a real gap.</p>
       <p class="legend">
-        <span><i class="key curve"></i>how densely the cards sit</span>
-        <span><i class="key ref"></i>bell curve with the same average and spread</span>
+        <span><i class="key curve"></i>where cards bunch up</span>
+        <span><i class="key ref"></i>matching bell curve</span>
+        <span><i class="key cut"></i>clear tier break</span>
+        <span><i class="key cut soft"></i>soft tier break</span>
       </p>
-      <p class="legend">
-        <span><i class="key cut"></i>line between tiers: a clear step down</span>
-        <span><i class="key cut soft"></i>a soft boundary: the two cards beside it are closer than the doubt about them, so they could swap</span>
-      </p>
+      <details class="how">
+        <summary>How to read this</summary>
+        <p>One dot for each card. Dots that sit together are cards of about the same strength. The bell curve has the same average and spread as the cards.</p>
+        <p>A solid line is a clear step down between tiers. At a dotted line, the two cards beside it are closer than the uncertainty about them, so more games could swap them.</p>
+      </details>
       <div id="spread" class="plot"></div>
     </section>
 
     <section class="card" id="panel-rank" role="tabpanel" aria-labelledby="tab-rank" hidden>
-      <h2>How fast the cards fall off</h2>
-      <p class="sub">The same cards in rank order. A steep part is a big step between neighbours; a flat part is a group of similar cards. <span id="range-note">The thin line through each dot is the range that holds the card's true value 9 times in 10.</span></p>
       <p class="legend">
-        <span><i class="key cut"></i>line between tiers: a clear step down</span>
-        <span><i class="key cut soft"></i>a soft boundary: the two cards beside it are closer than the doubt about them, so they could swap</span>
+        <span id="range-note"><i class="key range"></i>likely range</span>
+        <span><i class="key cut"></i>clear tier break</span>
+        <span><i class="key cut soft"></i>soft tier break</span>
       </p>
+      <details class="how">
+        <summary>How to read this</summary>
+        <p>The cards in rank order. A steep part is a big step between neighbours; a flat part is a group of similar cards. The thin line through a dot is the range that holds the card's true value 9 times in 10.</p>
+        <p>A solid line is a clear step down between tiers. At a dotted line, the two cards beside it are closer than the uncertainty about them, so more games could swap them.</p>
+      </details>
       <div id="rank" class="plot"></div>
     </section>
 
     <section class="card" id="panel-picks" role="tabpanel" aria-labelledby="tab-picks" hidden>
-      <h2>Which cards drafters take too early or too late</h2>
-      <p class="sub">Each card by how early drafters take it and how it then does. Cards far above the line do better than their pick position suggests; cards far below it are taken earlier than their results support. The cards furthest from the line have their names.</p>
       <p class="legend">
-        <span><i class="key curve"></i>the usual result of a card taken at that point, from every card of the cube</span>
+        <span><i class="key curve"></i>typical result at that pick, from every card of the cube</span>
       </p>
+      <details class="how">
+        <summary>How to read this</summary>
+        <p>Each card by how early drafters take it and how it then does. Cards far above the line do better than their pick position suggests. Cards far below it are taken earlier than their results support. The cards furthest from the line have their names.</p>
+      </details>
       <div id="picks" class="plot"></div>
     </section>
 
     <section class="card" id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
-      <h2>Every card</h2>
-      <p class="sub">The figures behind the charts. Point at a row to see the card.</p>
       <div class="scroll"><table id="table"></table></div>
     </section>
   </div>
 
   <footer class="sub">
-    <p>Data: <a href="https://www.17lands.com">17lands</a>, from games that 17lands users recorded on Magic: The Gathering Arena. Card pictures: <a href="https://scryfall.com">Scryfall</a>.</p>
-    <p>“Decks” counts a card only in games of decks with those two colours. Pick positions are from all drafts.</p>
-    <p>“Adjust for sample size” moves each card toward the average of all cards. A card with few games moves far and a card with many games hardly moves. Tiers are the split that keeps the cards inside each tier closest together.</p>
+    <p>Data from <a href="https://www.17lands.com">17lands</a>. Card pictures from <a href="https://scryfall.com">Scryfall</a>.</p>
   </footer>
 </main>
 
@@ -148,10 +152,12 @@
     <div class="tip-wheel">
       <strong>Chance it wheels</strong>
       <div id="wheel"></div>
-      <span class="tip-note">You pass it, and it is still in the pack eight picks later. An estimate from its average pick position.</span>
+      <span class="tip-note">Estimated from its average pick position.</span>
     </div>
   </div>
 </aside>
+
+<div id="help" class="help-text viz-root" role="tooltip" hidden></div>
 
 <script type="module" src="app.js"></script>
 </body>

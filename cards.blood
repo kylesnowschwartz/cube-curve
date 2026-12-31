@@ -72,8 +72,8 @@ pub fn Measure.higher_is_better(m: Measure) -> bool {
 
 pub fn Measure.title(m: Measure) -> str {
     match m {
-        .HandWinRate => "Win rate with the card in hand",
-        .DeckWinRate => "Win rate with the card in the deck",
+        .HandWinRate => "Win rate in hand",
+        .DeckWinRate => "Win rate in deck",
         .MainDeckRate => "Main deck rate",
         .PickPosition => "Average pick position",
     }

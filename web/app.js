@@ -68,7 +68,7 @@ async function draw() {
   const facts = file.facts;
   const dates = facts.start ? `${facts.start} to ${facts.end}` : `to ${facts.end}`;
   const games = facts.games ? `: ${Number(facts.games).toLocaleString("en")} games` : "";
-  $("source").textContent = `${facts.event}, ${facts.label.toLowerCase()}, ${dates}${games}. Data: ${facts.source}.`;
+  $("source").textContent = `${facts.event}, ${facts.label.toLowerCase()}, ${dates}${games}.`;
 
   // The module writes markup from the data file. It replaces the characters
   // that mean something in HTML in every card name and type.
@@ -327,6 +327,62 @@ find.addEventListener("input", () => {
     showFound();
   }
 });
+
+// ------------------------------------------------------------------ help --
+
+// A "?" button shows its text while the pointer or the focus is on it. A
+// press keeps the text up, for a touch screen, until a press elsewhere or Escape.
+const help = $("help");
+let helpFor = null;
+let helpHeld = false;
+
+function showHelp(button, held) {
+  helpFor?.removeAttribute("aria-describedby");
+  helpFor = button;
+  helpHeld = held;
+  help.textContent = button.dataset.help;
+  help.hidden = false;
+  button.setAttribute("aria-describedby", "help");
+  const at = button.getBoundingClientRect();
+  const box = help.getBoundingClientRect();
+  const left = Math.max(8, Math.min(at.left + at.width / 2 - box.width / 2, innerWidth - box.width - 8));
+  const under = at.bottom + 6;
+  help.style.left = `${left}px`;
+  help.style.top = `${under + box.height > innerHeight - 8 ? at.top - 6 - box.height : under}px`;
+}
+
+function hideHelp() {
+  helpFor?.removeAttribute("aria-describedby");
+  helpFor = null;
+  helpHeld = false;
+  help.hidden = true;
+}
+
+const helpButton = (event) => event.target.closest?.(".help");
+document.addEventListener("pointerover", (event) => {
+  const button = helpButton(event);
+  if (button && button !== helpFor) showHelp(button, false);
+});
+document.addEventListener("pointerout", (event) => {
+  if (helpButton(event) && !helpHeld) hideHelp();
+});
+document.addEventListener("focusin", (event) => {
+  const button = helpButton(event);
+  if (button && button !== helpFor) showHelp(button, false);
+});
+document.addEventListener("focusout", (event) => {
+  if (helpButton(event)) hideHelp();
+});
+document.addEventListener("click", (event) => {
+  const button = helpButton(event);
+  if (!button) return hideHelp();
+  if (helpFor === button && helpHeld) hideHelp();
+  else showHelp(button, true);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") hideHelp();
+});
+addEventListener("scroll", hideHelp, { passive: true });
 
 // ----------------------------------------------------------------- start --
 

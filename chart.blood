@@ -218,6 +218,13 @@ priv fn tile(mut s: str, label: str, value: str, note: str) {
     s.push("</div>")
 }
 
+/// A tile whose label has a "?" button. The page shows the help text when the
+/// reader points at the button, moves the focus to it, or presses it.
+priv fn help_tile(mut s: str, label: str, value: str, help: str) {
+    s.push("<div class=\"stat\"><span class=\"k\">$label <button type=\"button\" class=\"help\" aria-label=\"About: $label\" data-help=\"$help\">?</button></span>")
+    s.push("<span class=\"v\">$value</span></div>")
+}
+
 /// The difference between the cards at two ranks (counted from 1).
 priv fn gap_tile(mut s: str, snap: cubecurve.cards.Snapshot, v: View, m: cubecurve.cards.Measure, from: u64, to: u64) {
     let label = "Gap, "
@@ -260,13 +267,13 @@ pub fn summary(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         num(mut between, v.between, 2)
         between.push(" picks")
     }
-    tile(mut s, "Spread between cards", between, "about two thirds of the cards are within this of the average")
+    help_tile(mut s, "Card spread", between, "How far a typical card sits from the average. About two thirds of the cards are within this.")
 
     if m.is_share() {
         let own = "±"
         num(mut own, v.typical_range * 100.0, 1)
         own.push(" pts")
-        tile(mut s, "Doubt about one card", own, "a typical card's true value is within this of its dot, 9 times in 10")
+        help_tile(mut s, "Uncertainty per card", own, "A typical card's true value is within this of its dot, 9 times in 10.")
     }
 
     if n >= 30 {
@@ -805,8 +812,8 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
         num(mut path, sy.at(trend[k]), 1)
     }
     s.push("<path class=\"curve\" d=\"$path\"/>")
-    text(mut s, "note end", right, top + 4.0, "above the line: better than cards taken at the same point")
-    text(mut s, "note", left + 8.0, bottom - 8.0, "below the line: worse than cards taken at the same point")
+    text(mut s, "note end", right, top + 4.0, "above the line: better than expected")
+    text(mut s, "note", left + 8.0, bottom - 8.0, "below the line: worse than expected")
 
     let r: f64 = if n <= 120 { 5.5 } else if n <= 260 { 4.5 } else { 3.5 }
     for k in 0..n {
@@ -953,11 +960,11 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let shows_adjusted = m.is_share() && o.adjusted
     let s = "<thead><tr><th class=\"n\">Rank</th><th>Card</th><th>Tier</th>"
     if shows_adjusted {
-        s.push("<th class=\"n\">Adjusted</th><th class=\"n\">Measured</th>")
+        s.push("<th class=\"n\" title=\"The rate after the adjustment for sample size\">Adjusted</th><th class=\"n\" title=\"The rate as the data has it\">Measured</th>")
     } else {
         s.push("<th class=\"n\">${m.title()}</th>")
     }
-    if m.is_share() { s.push("<th class=\"n\">Likely range</th>") }
+    if m.is_share() { s.push("<th class=\"n\" title=\"The range that holds the card's true value 9 times in 10\">Likely range</th>") }
     s.push("<th class=\"n\">Against average</th><th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
 
     for i in 0..v.marks.len() {

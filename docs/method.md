@@ -4,8 +4,8 @@
 
 | Measure | What it counts |
 |---|---|
-| Win rate with the card in hand | Games won, out of the games where the card was in the opening hand or drawn later |
-| Win rate with the card in the deck | Games won, out of the games where the card was in the main deck |
+| Win rate in hand | Games won, out of the games where the card was in the opening hand or drawn later |
+| Win rate in deck | Games won, out of the games where the card was in the main deck |
 | Main deck rate | Games with the card in the main deck, out of the games where the drafter owned it |
 | Average pick position | The average pick number at which drafters took the card. Lower is better. |
 
