@@ -104,6 +104,20 @@ the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for each pick.
   them to the current cube. `just wheel-check` counts the
   real wheels again and prints the constants (it needs `just fetch-public`).
 
+## Compare
+
+The Compare tab sets two to four cards side by side. Add a card by name, or
+hold Shift and click it in a chart or in the table.
+
+- The figures are against every card of the chosen dates and decks, whatever
+  colour "Cards" shows. They follow "Adjust for sample size".
+- The summary says that one card is clearly higher when the difference in
+  win rate in hand is larger than the 9-in-10 margin of that difference, the
+  same test as a solid tier line. Otherwise it says that the data does not
+  separate the two cards.
+- "Seen at pick" sets the pick for the chance to wheel in the summary and
+  in the table.
+
 ## Dot colours
 
 Each dot has the card's colour identity. A card of several colours is a disc
@@ -126,7 +140,7 @@ land takes the colours of the mana it makes.
 | `chart.blood` | The summary figures, the three charts and the wheel chart (SVG), and the table (HTML) |
 | `web.blood` | The one function that the page calls |
 | `web/cubecurve.js` | Loads the WebAssembly module and passes bytes in and out |
-| `web/app.js` | The choices, the tabs, the card search and the hover card |
+| `web/app.js` | The choices, the tabs, the card search, the hover card and the Compare view |
 | `scripts/live.py` | Turns the live 17lands card data into the files that the page loads |
 | `scripts/wheel_check.py` | Counts real wheels in the public draft records, to check and fit the wheel estimate |
 | `scripts/summarize.py` | The same for the 17lands public dataset files |

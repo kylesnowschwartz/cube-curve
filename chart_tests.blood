@@ -201,3 +201,33 @@ test "a table row carries the average pick for the hover card" {
     let rows = table(snap, red(.HandWinRate), build(snap, red(.HandWinRate)))
     assert rows.contains("data-pick=\"2.00\"")
 }
+
+test "the facts of a card rank it against every group, with its wheel chances" {
+    let snap = sample()
+    let facts = card_facts(snap, red(.MainDeckRate), 6)
+    let lines = facts.split("\n")
+    assert lines[0] == "name\tBlue One"
+    assert lines[1] == "types\tInstant"
+    // Six cards have enough games in hand; the blue card is fifth of them.
+    let hand = lines[3].split("\t")
+    assert hand[0] == "hand"
+    assert hand.len() == 10
+    assert hand[6] == "5"
+    assert hand[7] == "6"
+    assert hand[9] == "4000"
+    // No card of the sample has games in a main deck.
+    assert lines[4] == "deck\t-\t0"
+    assert lines[6].starts_with("pick\t4.00000\t")
+    let wheel = lines[7].split("\t")
+    assert wheel[0] == "wheel"
+    assert wheel.len() == 8
+}
+
+test "the facts of a card with few samples say so, and an unknown card has none" {
+    let snap = sample()
+    let facts = card_facts(snap, red(.HandWinRate), 5)
+    assert facts.contains("hand\t-\t20\n")
+    assert facts.contains("pick\t-\t4\n")
+    assert !facts.contains("wheel")
+    assert card_facts(snap, red(.HandWinRate), 99).is_empty()
+}

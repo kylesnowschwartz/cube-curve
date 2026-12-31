@@ -83,6 +83,7 @@ async function draw() {
   $("range-note").hidden = !isShare;
   for (const plot of Object.values(plots)) plot.style.opacity = "1";
   showFound();
+  drawCompare();
   if (pictureHost) aheadForScreen();
 }
 
@@ -100,6 +101,7 @@ function openTab(name, focus = false) {
   pinned = null;
   hideTip();
   showFound();
+  if (name === "compare") drawCompare();
 }
 
 function openTabName() {
@@ -293,6 +295,7 @@ fetch("data/images.json")
     pictureHost = found.host;
     pictureOf = found.cards;
     aheadForScreen();
+    drawCompare();
   })
   .catch(() => {});
 
@@ -370,11 +373,280 @@ for (const plot of Object.values(plots)) {
   plot.addEventListener("click", (event) => {
     const id = event.target.closest("[data-i]")?.dataset.i;
     if (id === undefined || !rowOf(id)) return;
+    if (event.shiftKey) return addCompared(rowOf(id).dataset.name);
     openTab("table");
     rowOf(id).scrollIntoView({ block: "center" });
     rowOf(id).focus({ preventScroll: true });
   });
 }
+
+// --------------------------------------------------------------- compare --
+
+// Up to four cards side by side, against every card of the chosen dates and
+// decks. The Blood module gives the figures of each card; this part lays
+// them out and words the summary.
+const MOST_COMPARED = 4;
+const DASHES = ["", "7 4", "2 4", "9 3 2 3"];
+const compareAdd = $("compare-add");
+let compared = [];
+try {
+  compared = JSON.parse(sessionStorage.getItem("cube-curve-compared") ?? "[]").slice(0, MOST_COMPARED);
+} catch {
+  compared = [];
+}
+
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const percent = (share, places = 1) => `${(share * 100).toFixed(places)}%`;
+const points = (share) => `${(Math.abs(share) * 100).toFixed(1)} pts`;
+
+function keepCompared() {
+  try {
+    sessionStorage.setItem("cube-curve-compared", JSON.stringify(compared));
+  } catch {
+    // The list then lasts until the page is closed.
+  }
+  $("tab-compare").textContent = compared.length ? `Compare (${compared.length})` : "Compare";
+}
+
+function addCompared(name) {
+  const note = $("compare-note");
+  if (compared.includes(name)) {
+    note.textContent = `${name} is already in`;
+  } else if (compared.length >= MOST_COMPARED) {
+    note.textContent = `Four cards at most. Remove one first.`;
+  } else {
+    compared.push(name);
+    note.textContent = "";
+  }
+  getSelection()?.removeAllRanges();
+  keepCompared();
+  drawCompare();
+}
+
+function removeCompared(name) {
+  compared = compared.filter((other) => other !== name);
+  $("compare-note").textContent = "";
+  keepCompared();
+  drawCompare();
+}
+
+// The module's text for one card: one line for each fact, tabs between fields.
+function factsOf(name) {
+  const at = files.get(loaded)?.cards.findIndex((card) => card.name === name) ?? -1;
+  const facts = { name, types: "", colors: "", inFile: at >= 0 };
+  if (at < 0) return facts;
+  for (const line of charts.render({ ...chosen, group: 0, card: at }, PARTS.facts).split("\n")) {
+    const [key, ...fields] = line.split("\t");
+    if (key === "types" || key === "colors") {
+      facts[key] = fields[0] ?? "";
+    } else if (key === "wheel") {
+      facts.wheel = fields.map(Number);
+    } else if (["hand", "deck", "main", "pick"].includes(key)) {
+      const [value, measured, low, high, doubt, rank, count, tier, sample] = fields.map(Number);
+      facts[key] = fields[0] === "-" ? { few: true, sample: Number(fields[1]) } : { value, measured, low, high, doubt, rank, count, tier, sample };
+    }
+  }
+  return facts;
+}
+
+const has = (fact) => fact && !fact.few;
+
+// Short statements of what the figures say. No advice.
+function compareSummary(cards, pick) {
+  const said = [];
+  const ranked = cards.filter((card) => has(card.hand)).sort((a, b) => b.hand.value - a.hand.value);
+  if (ranked.length >= 2) {
+    const top = ranked[0];
+    for (const other of ranked.slice(1)) {
+      const gap = top.hand.value - other.hand.value;
+      const margin = 1.645 * Math.hypot(top.hand.doubt, other.hand.doubt);
+      said.push(
+        gap > margin
+          ? `<strong>${esc(top.name)}</strong> is clearly higher than ${esc(other.name)}: +${points(gap)}, outside the 9-in-10 margin of ${points(margin)}.`
+          : `The data does not separate <strong>${esc(top.name)}</strong> and ${esc(other.name)}: +${points(gap)}, inside the 9-in-10 margin of ${points(margin)}.`,
+      );
+    }
+  }
+  const wheels = cards.filter((card) => card.wheel).sort((a, b) => b.wheel[pick - 1] - a.wheel[pick - 1]);
+  if (wheels.length >= 2) {
+    said.push(`Chance to wheel at pick ${pick}: ${wheels.map((card) => `${esc(card.name)} ${percent(card.wheel[pick - 1], 0)}`).join(", ")}.`);
+  }
+  const taken = cards.filter((card) => has(card.pick)).sort((a, b) => a.pick.value - b.pick.value);
+  if (taken.length === 2) {
+    const [early, late] = taken;
+    said.push(`Drafters take ${esc(early.name)} ${(late.pick.value - early.pick.value).toFixed(1)} picks earlier: pick ${early.pick.value.toFixed(1)} against ${late.pick.value.toFixed(1)}.`);
+  } else if (taken.length > 2) {
+    said.push(`Average pick: ${taken.map((card) => `${esc(card.name)} ${card.pick.value.toFixed(1)}`).join(", ")}.`);
+  }
+  const few = cards.filter((card) => card.inFile && !has(card.hand));
+  if (few.length) said.push(`Too few games in hand to rank: ${few.map((card) => esc(card.name)).join(", ")}.`);
+  return said;
+}
+
+// Each card's win rate in hand and its likely range, on one axis.
+function rangeChart(cards, width) {
+  const shown = cards.filter((card) => has(card.hand));
+  if (!shown.length) return "";
+  const label = Math.min(200, Math.max(110, width * 0.3));
+  const left = label + 10;
+  const right = width - 16;
+  const lowest = Math.min(...shown.map((card) => card.hand.low));
+  const highest = Math.max(...shown.map((card) => card.hand.high));
+  const pad = Math.max(0.005, (highest - lowest) * 0.08);
+  const from = lowest - pad;
+  const to = highest + pad;
+  const x = (share) => left + ((share - from) / (to - from)) * (right - left);
+  const step = [0.005, 0.01, 0.02, 0.05, 0.1].find((size) => (to - from) / size <= 8) ?? 0.2;
+  const bottom = 14 + shown.length * 26;
+  const said = shown.map((card) => `${card.name} ${percent(card.hand.value)}, likely range ${percent(card.hand.low)} to ${percent(card.hand.high)}`).join("; ");
+  let s = `<svg viewBox="0 0 ${width} ${bottom + 38}" width="${width}" height="${bottom + 38}" role="img" aria-label="${esc(`Win rate in hand with the likely range of each card: ${said}`)}">`;
+  for (let tick = Math.ceil(from / step) * step; tick <= to + 1e-9; tick += step) {
+    s += `<line class="grid" x1="${x(tick).toFixed(1)}" y1="6" x2="${x(tick).toFixed(1)}" y2="${bottom}"/>`;
+    s += `<text class="tick mid" x="${x(tick).toFixed(1)}" y="${bottom + 16}">${percent(tick, step < 0.01 ? 1 : 0)}</text>`;
+  }
+  s += `<line class="axis" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>`;
+  shown.forEach((card, row) => {
+    const y = 22 + row * 26;
+    const name = card.name.length > label / 6.4 ? `${card.name.slice(0, Math.floor(label / 6.4) - 1)}…` : card.name;
+    s += `<text class="name end" x="${label}" y="${y + 4}">${esc(name)}</text>`;
+    s += `<line class="range" x1="${x(card.hand.low).toFixed(1)}" y1="${y}" x2="${x(card.hand.high).toFixed(1)}" y2="${y}"/>`;
+    s += `<circle class="pt" cx="${x(card.hand.value).toFixed(1)}" cy="${y}" r="5"/>`;
+  });
+  s += `<text class="title mid" x="${(left + right) / 2}" y="${bottom + 33}">Win rate in hand, with the likely range</text></svg>`;
+  return s;
+}
+
+// The chance to wheel by pick, one line for each card, named at its end.
+function wheelChart(cards, width, pick) {
+  const shown = cards.filter((card) => card.wheel);
+  if (!shown.length) return "";
+  const label = Math.min(190, Math.max(96, width * 0.28));
+  const left = 40;
+  const right = width - label - 12;
+  const top = 12;
+  const bottom = 150;
+  const top_share = Math.min(1, Math.max(0.2, Math.ceil(Math.max(...shown.flatMap((card) => card.wheel)) * 5) / 5));
+  const x = (at) => left + 8 + ((at - 1) / 6) * (right - left - 16);
+  const y = (share) => bottom - (share / top_share) * (bottom - top);
+  const said = shown.map((card) => `${card.name}: ${card.wheel.map((chance, i) => `pick ${i + 1} ${percent(chance, 0)}`).join(", ")}`).join("; ");
+  let s = `<svg viewBox="0 0 ${width} ${bottom + 36}" width="${width}" height="${bottom + 36}" role="img" aria-label="${esc(`Chance to wheel by the pick at which you see the card. ${said}`)}">`;
+  for (let k = 0; k <= 4; k += 1) {
+    const share = (top_share * k) / 4;
+    s += `<line class="${k ? "grid" : "axis"}" x1="${left}" y1="${y(share).toFixed(1)}" x2="${right}" y2="${y(share).toFixed(1)}"/>`;
+    s += `<text class="tick end" x="${left - 6}" y="${(y(share) + 4).toFixed(1)}">${percent(share, 0)}</text>`;
+  }
+  s += `<line class="seen" x1="${x(pick).toFixed(1)}" y1="${top}" x2="${x(pick).toFixed(1)}" y2="${bottom}"/>`;
+  for (let at = 1; at <= 7; at += 1) s += `<text class="tick mid" x="${x(at).toFixed(1)}" y="${bottom + 16}">${at}</text>`;
+
+  // Names at the line ends, pushed apart so that none overlap.
+  const ends = shown.map((card, i) => ({ card, i, at: y(card.wheel[6]) })).sort((a, b) => a.at - b.at);
+  for (let k = 1; k < ends.length; k += 1) ends[k].at = Math.max(ends[k].at, ends[k - 1].at + 14);
+  const over = ends.length ? ends[ends.length - 1].at - (bottom + 2) : 0;
+  if (over > 0) for (const end of ends) end.at -= over;
+
+  shown.forEach((card, i) => {
+    const path = card.wheel.map((chance, at) => `${at ? "L" : "M"}${x(at + 1).toFixed(1)},${y(chance).toFixed(1)}`).join("");
+    const dash = DASHES[cards.indexOf(card)];
+    s += `<path class="curve" d="${path}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    s += `<circle class="pt" cx="${x(pick).toFixed(1)}" cy="${y(card.wheel[pick - 1]).toFixed(1)}" r="4"/>`;
+    const end = ends.find((e) => e.i === i);
+    const room = Math.floor((label - 34) / 6.4);
+    const name = card.name.length > room ? `${card.name.slice(0, room - 1)}…` : card.name;
+    s += `<line class="curve key" x1="${right + 6}" y1="${(end.at - 4).toFixed(1)}" x2="${right + 28}" y2="${(end.at - 4).toFixed(1)}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    s += `<text class="name" x="${right + 34}" y="${end.at.toFixed(1)}">${esc(name)}</text>`;
+  });
+  s += `<text class="title mid" x="${(left + right) / 2}" y="${bottom + 33}">Chance to wheel, by the pick at which you see the card</text></svg>`;
+  return s;
+}
+
+function compareTable(cards, pick) {
+  // The best figure of a row is in heavy type. `better` is +1 when higher is better.
+  const best = (pickValue, better) => {
+    const values = cards.map(pickValue).filter((value) => value !== null);
+    if (values.length < 2) return null;
+    return better > 0 ? Math.max(...values) : Math.min(...values);
+  };
+  const row = (title, pickValue, show, better = 0) => {
+    const top = better ? best(pickValue, better) : null;
+    let cells = "";
+    for (const card of cards) {
+      const value = pickValue(card);
+      const text = value === null ? `<span class="few">${card.inFile ? "too few games" : "not in this data"}</span>` : show(card, value);
+      cells += `<td${value !== null && value === top ? ' class="best"' : ""}>${text}</td>`;
+    }
+    return `<tr><th scope="row">${title}</th>${cells}</tr>`;
+  };
+  const value = (key) => (card) => (has(card[key]) ? card[key].value : null);
+  let head = '<tr><td></td>';
+  cards.forEach((card, i) => {
+    const dash = DASHES[i];
+    head += `<th scope="col"><img src="${esc(address(card.name, "normal"))}" alt="${esc(`The card ${card.name}`)}" width="146" height="204" loading="lazy">`;
+    head += `<span class="compare-name">${esc(card.name)}</span><span class="compare-types">${esc(card.types)}</span>`;
+    head += `<svg class="compare-key" viewBox="0 0 40 6" width="40" height="6" aria-hidden="true"><line class="curve" x1="1" y1="3" x2="39" y2="3"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>`;
+    head += `<button type="button" class="compare-remove" data-name="${esc(card.name)}">Remove</button></th>`;
+  });
+  head += "</tr>";
+  const body = [
+    row("Win rate in hand", value("hand"), (card) => `${percent(card.hand.value)}<span class="sub2">${percent(card.hand.low)} to ${percent(card.hand.high)}</span>`, 1),
+    row("Rank, all cards", (card) => (has(card.hand) ? card.hand.rank : null), (card) => `${card.hand.rank} of ${card.hand.count}<span class="sub2">tier ${card.hand.tier}</span>`, -1),
+    row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
+    row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
+    row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
+    row(`Wheels at pick ${pick}`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => percent(chance, 0), 1),
+    row("Games in hand", (card) => (card.hand ? card.hand.sample : null), (card, games) => games.toLocaleString("en")),
+  ];
+  return `<div class="compare-scroll"><table class="compare-table"><thead>${head}</thead><tbody>${body.join("")}</tbody></table></div>`;
+}
+
+function drawCompare() {
+  keepCompared();
+  const box = $("compare");
+  if (!chosen || $("panel-compare").hidden) return;
+  if (!compared.length) {
+    box.innerHTML = '<p class="compare-empty">Add two cards to compare them.</p>';
+    return;
+  }
+  const pick = Number($("compare-pick").value);
+  const cards = compared.map(factsOf);
+  const width = Math.min(760, Math.max(300, box.clientWidth));
+  const said = cards.length >= 2 ? compareSummary(cards, pick) : ["Add a second card to compare."];
+  box.innerHTML =
+    `<ul class="compare-summary">${said.map((line) => `<li>${line}</li>`).join("")}</ul>` +
+    compareTable(cards, pick) +
+    `<div class="compare-charts">${rangeChart(cards, width)}${wheelChart(cards, width, pick)}</div>`;
+  if (!savesData) ahead(compared, "normal", true);
+}
+
+// A name from the list adds the card at once; Enter adds the one card that
+// the typed text matches.
+function addTyped(onlyExact) {
+  const text = compareAdd.value.trim().toLowerCase();
+  if (!text) return;
+  const names = files.get(loaded)?.cards.map((card) => card.name) ?? [];
+  const exact = names.find((name) => name.toLowerCase() === text);
+  const partial = names.filter((name) => name.toLowerCase().includes(text));
+  const name = exact ?? (!onlyExact && partial.length === 1 ? partial[0] : null);
+  if (name) {
+    compareAdd.value = "";
+    addCompared(name);
+  } else if (!onlyExact) {
+    $("compare-note").textContent = partial.length ? `${partial.length} cards match` : "No card of that name";
+  }
+}
+compareAdd.addEventListener("input", () => addTyped(true));
+compareAdd.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") addTyped(false);
+});
+$("compare-pick").addEventListener("change", drawCompare);
+$("compare").addEventListener("click", (event) => {
+  const name = event.target.closest(".compare-remove")?.dataset.name;
+  if (name) removeCompared(name);
+});
+$("table").addEventListener("click", (event) => {
+  const row = event.target.closest("tr[data-i]");
+  if (row && event.shiftKey) addCompared(row.dataset.name);
+});
+keepCompared();
 
 // ---------------------------------------------------------------- search --
 

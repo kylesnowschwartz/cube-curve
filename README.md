@@ -35,6 +35,7 @@ The page has one row of choices and four tabs.
 | Rank | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
 | Picks against results | How early drafters take each card against how it does. Cards far from the line are taken too late or too early. |
 | Table | The figures behind the charts. |
+| Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
 - You choose the dates, the decks (all, or one colour pair), the measure, the
   cards' colour and the number of tiers.

@@ -4,7 +4,7 @@
 // writes each part of the page as text. This file only moves bytes in and out
 // of the module's memory.
 
-export const PARTS = { summary: 0, spread: 1, rank: 2, table: 3, picks: 4, wheel: 5 };
+export const PARTS = { summary: 0, spread: 1, rank: 2, table: 3, picks: 4, wheel: 5, facts: 6 };
 
 export class Charts {
   #e;
@@ -40,7 +40,7 @@ export class Charts {
   /**
    * One part of the page as text, for the reader's choices.
    * @param {{measure: number, group: number, tiers: number, adjusted: boolean, width: number, card?: number}} options
-   *   `card` is the card's position in the data file, for the wheel part
+   *   `card` is the card's position in the data file, for the wheel and facts parts
    * @param {number} part one of PARTS
    */
   render(options, part) {

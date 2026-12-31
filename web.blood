@@ -6,6 +6,7 @@ namespace cubecurve
 priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32, card: u64) -> str {
     if part == 4 { return cubecurve.chart.pick_chart(snap, o) }
     if part == 5 { return cubecurve.chart.wheel_chart(snap, card) }
+    if part == 6 { return cubecurve.chart.card_facts(snap, o, card) }
     let view = cubecurve.chart.build(snap, o)
     match part {
         0 => cubecurve.chart.summary(snap, o, view),
@@ -19,8 +20,9 @@ priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, pa
 ///
 /// `part` is 0 for the summary figures, 1 for the spread chart, 2 for the rank
 /// chart, 3 for the table, 4 for the chart of pick position against results
-/// and 5 for the wheel chart of one card. `card` is that card's position in
-/// the data file; the other parts ignore it.
+/// 5 for the wheel chart of one card and 6 for the figures of one card for the
+/// Compare view. `card` is that card's position in the data file; the other
+/// parts ignore it.
 ///
 /// Returns the length plus one, so that 0 can mean that `data` is not a
 /// snapshot file. When the text is longer than `out`, nothing is written and

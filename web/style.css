@@ -270,3 +270,38 @@ header { position: relative; }
 .use summary { cursor: pointer; padding: 10px 16px; font-weight: 600; }
 .use summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 10px; }
 .use .tasks { padding: 4px 18px 8px; border-top: 1px solid var(--grid); padding-top: 14px; }
+
+/* The Compare view. */
+.compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.compare-bar .find { margin-left: 0; }
+.compare-bar select {
+  font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--ink-2); border-radius: 6px; padding: 5px 8px; height: 34px;
+}
+.compare-bar select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.compare-hint, .compare-empty { color: var(--ink-2); font-size: 12px; margin: 6px 0 0; }
+.compare-summary { margin: 4px 0 14px; padding-left: 18px; font-size: 14px; }
+.compare-summary li { margin-bottom: 4px; }
+.compare-scroll { overflow-x: auto; }
+.compare-table { width: auto; min-width: 100%; }
+.compare-table th, .compare-table td { position: static; white-space: normal; vertical-align: top; padding: 7px 14px 7px 0; }
+.compare-table thead th { min-width: 150px; color: var(--ink); font-size: 13px; }
+.compare-table thead img { display: block; width: 146px; height: 204px; border-radius: 7px; background: var(--wash); margin-bottom: 6px; }
+.compare-table tbody th { color: var(--ink-2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+.compare-table td { font-size: 14px; font-variant-numeric: tabular-nums; }
+.compare-table td.best { font-weight: 700; }
+.compare-table .sub2 { display: block; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.compare-table .few { color: var(--ink-2); font-size: 12px; }
+.compare-name { display: block; font-weight: 600; }
+.compare-types { display: block; color: var(--ink-2); font-weight: 400; font-size: 12px; }
+.compare-key { display: block; margin: 6px 0; }
+.compare-remove {
+  font: inherit; font-size: 12px; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--axis); border-radius: 6px; padding: 2px 8px;
+}
+.compare-remove:hover { border-color: var(--ink-2); }
+.compare-remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.compare-charts { display: grid; gap: 14px; margin-top: 16px; }
+.compare-charts svg .range { stroke: var(--ink-2); stroke-width: 2; opacity: 1; }
+.compare-charts svg .seen { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; }
+.compare-charts svg .curve.key { stroke-width: 2; }
