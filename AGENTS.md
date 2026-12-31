@@ -22,3 +22,14 @@ Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
   in the views panel.
 - Explanations are not in view by default. They go in a "?" help button or
   in the closed "How to read this" block of a chart.
+
+## Guide page
+
+- The text is `docs/guide.md`. `just guide` writes `web/guide.html` from it.
+- Kyle chose the tone on 2027-01-02: an analyst's note. First person plural,
+  exact statistical terms, a formula block for each method, the trade-off of
+  each choice, and a short "What to read" list for each chart. He rejected
+  the first version, which was labelled bullets in a neutral voice.
+- Check each formula against `stats.blood` and `chart.blood` when the code or
+  the text changes.
+- Use example values only. No 17lands figures on the page.
