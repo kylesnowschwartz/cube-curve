@@ -79,6 +79,26 @@ pub fn Measure.title(m: Measure) -> str {
     }
 }
 
+/// The label of the average of the measure over a group of cards.
+pub fn Measure.average_title(m: Measure) -> str {
+    match m {
+        .HandWinRate => "Average win rate in hand",
+        .DeckWinRate => "Average win rate in deck",
+        .MainDeckRate => "Average main deck rate",
+        .PickPosition => "Average pick position",
+    }
+}
+
+/// The measure in two or three words, for a label that has other words too.
+pub fn Measure.brief(m: Measure) -> str {
+    match m {
+        .HandWinRate => "win rate",
+        .DeckWinRate => "win rate",
+        .MainDeckRate => "main deck rate",
+        .PickPosition => "pick position",
+    }
+}
+
 /// The name of what the sample counts.
 pub fn Measure.sample_noun(m: Measure) -> str {
     match m {

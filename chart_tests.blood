@@ -22,7 +22,7 @@ test "the view holds the group's cards, best first, without thin samples" {
     let snap = sample()
     let v = build(snap, red(.HandWinRate))
     assert v.marks.len() == 5
-    assert v.left_out == 1
+    assert v.left_out.len() == 1
     assert snap.cards[v.marks[0].card].name == "Best"
     assert snap.cards[v.marks[4].card].name == "Worst"
     for i in 1..v.marks.len() { assert v.marks[i - 1].value >= v.marks[i].value }
@@ -94,7 +94,7 @@ test "numbers read the way the page shows them" {
     assert p == "4.23"
     let g = ""
     show_gap(mut g, .HandWinRate, -0.021)
-    assert g == "−2.1 pts"
+    assert g == "−2.1 points"
     let c = ""
     show_count(mut c, 1234567)
     assert c == "1,234,567"
@@ -124,7 +124,10 @@ test "each part marks every charted card once for the pointer" {
     assert table(snap, o, v).split("<tr data-i=").len() == 6
     assert rank_chart(snap, o, v).contains("<path class=\"cW\"")
     assert table(snap, o, v).contains("data-colour=\"White, Red\"")
-    assert summary(snap, o, v).contains("1 left out: under 200 games in hand")
+    assert summary(snap, o, v).contains("5 of 6")
+    assert summary(snap, o, v).contains("Not ranked, too little data: Few Games")
+    assert summary(snap, o, v).contains("Average win rate in hand")
+    assert table(snap, o, v).split("<tr class=\"unranked\" data-i=").len() == 2
 }
 
 test "the main deck rate uses the main deck games when the file gives them" {

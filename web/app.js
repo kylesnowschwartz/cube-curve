@@ -162,7 +162,7 @@ function fillTip(row) {
     list.append(dt, dd);
   };
   add("Colour", d.colour);
-  add("Rank", `${d.rank}, tier ${d.tier}`);
+  add("Rank", d.rank ? `${d.rank}, tier ${d.tier}` : "");
   add("Likely range", d.range);
   add("Against average", d.gap);
   add("Sample", d.sample);
@@ -406,7 +406,7 @@ try {
 
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const percent = (share, places = 1) => `${(share * 100).toFixed(places)}%`;
-const points = (share) => `${(Math.abs(share) * 100).toFixed(1)} pts`;
+const points = (share) => `${(Math.abs(share) * 100).toFixed(1)} points`;
 
 function keepCompared() {
   try {
@@ -683,6 +683,8 @@ function showFound() {
     note.textContent = "";
   } else if (found.length) {
     note.textContent = found.length === 1 ? "1 card" : `${found.length} cards`;
+    const unranked = found.filter((row) => row.classList.contains("unranked")).length;
+    if (unranked) note.textContent += unranked === found.length ? ", not ranked: see the table" : `, ${unranked} not ranked`;
   } else {
     const inFile = files.get(loaded)?.cards.filter(({ name }) => name.toLowerCase().includes(text)) ?? [];
     note.textContent = inFile.length ? "Too little data in this view" : "No card of that name";

@@ -332,3 +332,6 @@ header { position: relative; }
 .zoom .plot { margin-top: 6px; }
 .zoom .plot svg { max-width: none; }
 @media (max-width: 540px) { .zoom { padding: 10px 12px 12px; } }
+
+/* A card with too few samples for a rank: listed last, in quieter type. */
+tbody tr.unranked td { color: var(--ink-2); }

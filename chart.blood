@@ -56,7 +56,7 @@ pub struct View {
     /// Half the width of a typical card's 9-in-10 range.
     typical_range: f64,
     /// Cards of the chosen group with too few samples to chart.
-    left_out: u64,
+    left_out: Vec<u64>,
 }
 
 /// The width of a 9-in-10 range in standard deviations, each side.
@@ -69,7 +69,7 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
     let ids: Vec<u64> = []
     let measured: Vec<f64> = []
     let tries: Vec<f64> = []
-    let left_out: u64 = 0
+    let left_out: Vec<u64> = []
     let wanted = cubecurve.cards.group_name(o.group)
     for i in 0..snap.cards.len() {
         let c = snap.cards[i]
@@ -78,7 +78,7 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
             measured.push(m.value(c))
             tries.push(m.sample(c).to_f64())
         } else if o.group == 0 || c.group == wanted {
-            left_out = left_out + 1
+            left_out.push(i)
         }
     }
 
@@ -172,12 +172,12 @@ pub fn show_value(mut s: str, m: cubecurve.cards.Measure, v: f64) {
     }
 }
 
-/// A difference between two values: `+2.1 pts` or `−0.40 picks`.
+/// A difference between two values: `+2.1 points` or `−0.40 picks`.
 pub fn show_gap(mut s: str, m: cubecurve.cards.Measure, d: f64) {
     s.push(if d < 0.0 { "−" } else { "+" })
     if m.is_share() {
         num(mut s, std.f64.abs(d) * 100.0, 1)
-        s.push(" pts")
+        s.push(" points")
     } else {
         num(mut s, std.f64.abs(d), 2)
         s.push(" picks")
@@ -227,7 +227,7 @@ priv fn help_tile(mut s: str, label: str, value: str, help: str) {
 
 /// The difference between the cards at two ranks (counted from 1).
 priv fn gap_tile(mut s: str, snap: cubecurve.cards.Snapshot, v: View, m: cubecurve.cards.Measure, from: u64, to: u64) {
-    let label = "Gap, "
+    let label = "Gap in ${m.brief()}, "
     ordinal(mut label, from)
     label.push(" to ")
     ordinal(mut label, to)
@@ -246,34 +246,45 @@ pub fn summary(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
 
     let count = ""
     show_count(mut count, n)
+    let missing = v.left_out.len()
+    if missing > 0 {
+        count.push(" of ")
+        show_count(mut count, n + missing)
+    }
     let word = cubecurve.cards.group_word(o.group)
     let label = if word.is_empty() { "Cards" } else { "Cards, $word" }
     let note = ""
-    if v.left_out > 0 {
-        note.push("${v.left_out} left out: under ${m.least_sample()} ${m.sample_noun()}")
+    if missing > 3 {
+        note.push("$missing not ranked: too little data")
+    } else if missing > 0 {
+        note.push("Not ranked, too little data: ")
+        for k in 0..missing {
+            if k > 0 { note.push("; ") }
+            note.push(escaped(snap.cards[v.left_out[k]].name))
+        }
     }
     tile(mut s, label, count, note)
     if n == 0 { return s }
 
     let average = ""
     show_value(mut average, m, v.center)
-    tile(mut s, "Average", average, "")
+    tile(mut s, m.average_title(), average, "")
 
     let between = "±"
     if m.is_share() {
         num(mut between, v.between * 100.0, 1)
-        between.push(" pts")
+        between.push(" points")
     } else {
         num(mut between, v.between, 2)
         between.push(" picks")
     }
-    help_tile(mut s, "Card spread", between, "How far a typical card sits from the average. About two thirds of the cards are within this.")
+    help_tile(mut s, "Card spread", between, "The standard deviation of the values on screen: how far a typical card is from the average. About two thirds of the cards are within this of the average.&#10;&#10;Compare it with Uncertainty per card. If the spread is not much larger, most differences between cards are noise.")
 
     if m.is_share() {
         let own = "±"
         num(mut own, v.typical_range * 100.0, 1)
-        own.push(" pts")
-        help_tile(mut s, "Uncertainty per card", own, "A typical card's true value is within this of its dot, 9 times in 10.")
+        own.push(" points")
+        help_tile(mut s, "Uncertainty per card", own, "Each rate is an estimate from a limited number of games. This is the typical plus or minus for the cards on screen: half the width of a card's likely range, which holds its true rate 9 times in 10.&#10;&#10;Two cards closer than about 1.5 times this are not reliably different. It gets smaller as a card gets more games.")
     }
 
     if n >= 30 {
@@ -1003,6 +1014,25 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         }
         if m.is_share() { s.push("<td class=\"n\">$range</td>") }
         s.push("<td class=\"n\">$gap</td><td class=\"n\">$sample</td></tr>")
+    }
+    // The cards with too few samples for a rank, so the page can still find
+    // them and show their picture.
+    let columns: u64 = if shows_adjusted { 8 } else if m.is_share() { 7 } else { 6 }
+    for id in v.left_out {
+        let c = snap.cards[id]
+        s.push("<tr class=\"unranked\" data-i=\"$id\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")
+        s.push(" data-colour=\"${cubecurve.cards.colour_words(c.colors)}\" data-value=\"Not ranked\"")
+        s.push(" data-sample=\"too little data for this measure\"")
+        if has_picks(c) {
+            s.push(" data-pick=\"")
+            num(mut s, average_pick(c), 2)
+            s.push("\"")
+        }
+        s.push(" tabindex=\"0\">")
+        s.push("<td class=\"n\">–</td><td><svg class=\"sw\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\">")
+        disc(mut s, 6.0, 6.0, 5.5, c.colors)
+        s.push("<circle class=\"edge\" cx=\"6\" cy=\"6\" r=\"5.5\"/></svg>${escaped(c.name)}</td>")
+        s.push("<td colspan=\"${columns - 2}\">Not ranked: too little data for this measure</td></tr>")
     }
     s.push("</tbody>")
     s
