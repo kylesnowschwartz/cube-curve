@@ -145,7 +145,7 @@
         <span><i class="key ref"></i>matching bell curve</span>
         <span><i class="key cut"></i>clear tier break</span>
         <span><i class="key cut soft"></i>soft tier break</span>
-        <button type="button" class="enlarge" data-part="spread" aria-label="Enlarge the Spread chart">Enlarge</button>
+        <button type="button" class="enlarge" data-part="spread" aria-label="Zoom in on the Spread chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -161,7 +161,7 @@
         <span id="range-note"><i class="key range"></i>likely range</span>
         <span><i class="key cut"></i>clear tier break</span>
         <span><i class="key cut soft"></i>soft tier break</span>
-        <button type="button" class="enlarge" data-part="rank" aria-label="Enlarge the Rank chart">Enlarge</button>
+        <button type="button" class="enlarge" data-part="rank" aria-label="Zoom in on the Rank chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -175,7 +175,7 @@
     <section class="card" id="panel-picks" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <p class="legend">
         <span><i class="key curve"></i>typical result at that pick, from every card of the cube</span>
-        <button type="button" class="enlarge" data-part="picks" aria-label="Enlarge the Picks against results chart">Enlarge</button>
+        <button type="button" class="enlarge" data-part="picks" aria-label="Zoom in on the Picks against results chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
@@ -212,13 +212,13 @@
           <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
           <output id="zoom-level" aria-label="Zoom level">100%</output>
           <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-          <button type="button" id="zoom-fit" aria-label="Fit the chart to the window">Fit</button>
+          <button type="button" id="zoom-fit" aria-label="Show the whole chart">Reset</button>
         </div>
         <span id="zoom-note" class="find-note" role="status"></span>
         <button type="button" id="zoom-close">Close</button>
       </div>
       <div id="zoom-legend"></div>
-      <div id="zoom-scroll" class="zoom-scroll" tabindex="0" role="group" aria-label="The enlarged chart">
+      <div id="zoom-scroll" class="zoom-scroll" tabindex="0" role="group" aria-label="The chart. The wheel zooms, a drag moves it.">
         <div id="zoom-plot" class="plot"></div>
       </div>
     </dialog>

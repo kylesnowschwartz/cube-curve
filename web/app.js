@@ -808,46 +808,62 @@ addEventListener("scroll", hideHelp, { passive: true });
 
 // --------------------------------------------------------------- enlarge --
 
-// One chart in a view that fills the window. At a zoom above 100% the module
-// draws the chart again at that many times the width, so the dots move apart
-// and the text keeps its size; the view then scrolls sideways.
-const ZOOMS = [1, 1.5, 2, 3, 4];
+// One chart in a popup over the page. The chart is drawn to fill the popup.
+// Zoom works like a map: the whole chart grows about the pointer or the
+// centre, and a drag moves it.
+const MOST_ZOOM = 6;
 const zoomScroll = $("zoom-scroll");
 const zoomPlot = $("zoom-plot");
-let zoomPart = ""; // "spread", "rank" or "picks" while the view is open
-let zoomAt = 0; // position in ZOOMS
-let zoomTime = 0;
+let zoomPart = ""; // "spread", "rank" or "picks" while the popup is open
+let zoomLevel = 1;
+let zoomWidth = 0; // the chart's width on screen at a zoom of 1
 
-// `anchor` is the distance from the left edge of the view to the point of
-// the chart that stays in place: the centre, or the pointer.
-function drawZoom(anchor = zoomScroll.clientWidth / 2) {
-  const before = zoomPlot.querySelector("svg")?.getBoundingClientRect().width;
-  const share = before ? (zoomScroll.scrollLeft + anchor) / before : 0;
-  const width = Math.max(320, Math.floor(zoomScroll.clientWidth * ZOOMS[zoomAt]));
+function drawZoom() {
   setHot(null);
-  zoomPlot.innerHTML = charts.render({ ...chosen, width }, PARTS[zoomPart]);
-  zoomScroll.scrollLeft = share * width - anchor;
-  $("zoom-level").textContent = `${ZOOMS[zoomAt] * 100}%`;
-  $("zoom-out").disabled = zoomAt === 0;
-  $("zoom-in").disabled = zoomAt === ZOOMS.length - 1;
-  $("zoom-fit").disabled = zoomAt === 0;
+  const room = zoomScroll.clientWidth;
+  const render = (width) => {
+    zoomPlot.innerHTML = charts.render({ ...chosen, width: Math.max(320, Math.floor(width)) }, PARTS[zoomPart]);
+    return zoomPlot.querySelector("svg");
+  };
+  // A chart has a fixed height. Where the popup is taller, draw the chart
+  // narrower and show it larger, so that it fills the popup both ways.
+  let svg = render(room);
+  const fill = Math.min(1.4, (zoomScroll.clientHeight - 4) / svg.viewBox.baseVal.height);
+  if (fill > 1.05) svg = render(room / fill);
+  zoomWidth = fill > 1.05 ? svg.viewBox.baseVal.width * fill : svg.viewBox.baseVal.width;
+  setZoom(zoomLevel);
 }
 
-function setZoom(at, anchor) {
-  at = Math.max(0, Math.min(at, ZOOMS.length - 1));
-  if (at === zoomAt) return;
-  // A button that goes off at the last step would lose the focus.
+// `x` and `y` give the point of the view that stays in place.
+function setZoom(level, x = zoomScroll.clientWidth / 2, y = zoomScroll.clientHeight / 2) {
+  const svg = zoomPlot.querySelector("svg");
+  if (!svg) return;
   const focused = document.activeElement;
-  zoomAt = at;
-  drawZoom(anchor);
-  showFound();
+  const box = svg.getBoundingClientRect();
+  const shareX = box.width ? (zoomScroll.scrollLeft + x) / box.width : 0.5;
+  const shareY = box.height ? (zoomScroll.scrollTop + y) / box.height : 0.5;
+  zoomLevel = Math.max(1, Math.min(level, MOST_ZOOM));
+  const width = zoomWidth * zoomLevel;
+  const height = (width * svg.viewBox.baseVal.height) / svg.viewBox.baseVal.width;
+  svg.style.width = `${width}px`;
+  svg.style.height = `${height}px`;
+  // Dots and text keep their size on screen, so a zoom moves the dots apart.
+  svg.style.setProperty("--shrink", String(1 / zoomLevel));
+  zoomScroll.scrollLeft = shareX * width - x;
+  zoomScroll.scrollTop = shareY * height - y;
+  zoomScroll.classList.toggle("movable", zoomLevel > 1);
+  $("zoom-level").textContent = `${Math.round(zoomLevel * 100)}%`;
+  $("zoom-out").disabled = zoomLevel <= 1;
+  $("zoom-in").disabled = zoomLevel >= MOST_ZOOM;
+  $("zoom-fit").disabled = zoomLevel <= 1;
+  // A button that goes off at the last step would lose the focus.
   if (focused?.disabled) zoomScroll.focus({ preventScroll: true });
 }
 
 function openZoom(part) {
   if (!chosen || zoom.open) return;
   zoomPart = part;
-  zoomAt = 0;
+  zoomLevel = 1;
   $("zoom-name").textContent = $(`tab-${part}`).textContent;
   $("zoom-note").textContent = "";
   const legend = $(`panel-${part}`).querySelector(".legend").cloneNode(true);
@@ -877,19 +893,52 @@ for (const button of views.querySelectorAll(".enlarge")) {
 }
 zoom.addEventListener("close", closeZoom);
 $("zoom-close").addEventListener("click", closeZoom);
-$("zoom-out").addEventListener("click", () => setZoom(zoomAt - 1));
-$("zoom-in").addEventListener("click", () => setZoom(zoomAt + 1));
-$("zoom-fit").addEventListener("click", () => setZoom(0));
+$("zoom-out").addEventListener("click", () => setZoom(zoomLevel / 1.5));
+$("zoom-in").addEventListener("click", () => setZoom(zoomLevel * 1.5));
+$("zoom-fit").addEventListener("click", () => setZoom(1));
+// A click on the dimmed page around the popup closes it.
+zoom.addEventListener("click", (event) => {
+  if (event.target === zoom) closeZoom();
+});
 
-// Ctrl or Cmd with the wheel zooms about the pointer, one step at a time. A
-// plain wheel scrolls as usual.
+// The wheel zooms about the pointer. A pinch on a trackpad arrives as a
+// wheel with the Ctrl key and small steps.
 zoomScroll.addEventListener("wheel", (event) => {
-  if (!event.ctrlKey && !event.metaKey) return;
+  if (event.deltaY === 0) return;
   event.preventDefault();
-  if (event.deltaY === 0 || event.timeStamp - zoomTime < 250) return;
-  zoomTime = event.timeStamp;
-  setZoom(zoomAt + (event.deltaY < 0 ? 1 : -1), event.clientX - zoomScroll.getBoundingClientRect().left);
+  const box = zoomScroll.getBoundingClientRect();
+  const speed = event.ctrlKey ? 0.01 : 0.002;
+  setZoom(zoomLevel * Math.exp(-event.deltaY * speed), event.clientX - box.left, event.clientY - box.top);
 }, { passive: false });
+zoomScroll.addEventListener("dblclick", (event) => {
+  const box = zoomScroll.getBoundingClientRect();
+  setZoom(zoomLevel * 1.5, event.clientX - box.left, event.clientY - box.top);
+});
+
+// A drag moves a zoomed chart. The click that ends a drag does nothing.
+let drag = null;
+zoomScroll.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || zoomLevel <= 1) return;
+  drag = { x: event.clientX, y: event.clientY, left: zoomScroll.scrollLeft, top: zoomScroll.scrollTop, moved: false };
+});
+addEventListener("pointermove", (event) => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  zoomScroll.classList.add("moving");
+  zoomScroll.scrollLeft = drag.left - dx;
+  zoomScroll.scrollTop = drag.top - dy;
+  hideTip();
+});
+addEventListener("pointerup", () => {
+  if (!drag) return;
+  const moved = drag.moved;
+  drag = null;
+  zoomScroll.classList.remove("moving");
+  if (moved) zoomScroll.addEventListener("click", (event) => event.stopPropagation(), { capture: true, once: true });
+});
 
 // The enlarged chart follows the window's width.
 let zoomResize = 0;

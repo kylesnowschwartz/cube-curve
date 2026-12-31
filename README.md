@@ -43,8 +43,8 @@ The page has one row of choices and four tabs.
   all runs. A longer choice has more games for each card, and it mixes in
   games from earlier card lists.
 - "Find a card" marks a card by name in the open tab.
-- "Enlarge" on a chart opens it in a view that fills the window. Zoom to
-  150% to 400% there to spread a crowded chart out; it then scrolls sideways.
+- The magnifying glass on a chart opens it in a popup. There the wheel or the
+  + and − buttons zoom the chart, and a drag moves it.
 - The hover card shows the card's picture, its figures, and its chance to
   wheel for each pick at which you can see it.
 - The page has three zones: "Showing" (the choices), "At a glance" (the
