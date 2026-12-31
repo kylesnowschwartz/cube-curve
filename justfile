@@ -45,3 +45,7 @@ test:
 # Build, then serve the page at http://127.0.0.1:8137/.
 serve: build
     python3 -m http.server 8137 --bind 127.0.0.1 --directory web
+
+# Publish web/ to the Netlify site (https://cube-curve.netlify.app/).
+deploy: build
+    netlify deploy --prod --dir web --no-build

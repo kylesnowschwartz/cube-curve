@@ -25,6 +25,9 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 `just test` runs the type check, the linter and the tests.
 
+The page is live at <https://cube-curve.netlify.app/>. `just deploy` builds the
+page and publishes `web/`, with the data that `just fetch` last downloaded.
+
 ## What the page shows
 
 The page has one group of choices and five tabs.
