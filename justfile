@@ -10,6 +10,11 @@ default:
 # Keep that data on this machine: see the caution in scripts/fetch-live.sh.
 fetch:
     scripts/fetch-live.sh
+    python3 -I scripts/images.py
+
+# Look up the picture of each card on Scryfall again (about 8 requests).
+images:
+    python3 -I scripts/images.py
 
 # Download the 17lands public dataset (an older run) and count it into web/data/.
 fetch-public:

@@ -83,6 +83,7 @@ async function draw() {
   $("range-note").hidden = !isShare;
   for (const plot of Object.values(plots)) plot.style.opacity = "1";
   showFound();
+  if (pictureHost) aheadForScreen();
 }
 
 // ------------------------------------------------------------------ tabs --
@@ -171,22 +172,129 @@ function fillTip(row) {
     tip.querySelector(".tip-wheel").hidden = wheel === "";
   }
 
-  // The picture comes from Scryfall by card name. Wait a moment first, so a
-  // quick sweep across the chart does not ask for every card on the way.
-  const src = `https://api.scryfall.com/cards/named?format=image&version=normal&fuzzy=${encodeURIComponent(d.name)}`;
-  if (tipImage.dataset.name !== d.name) {
-    clearTimeout(imageTimer);
-    tipImage.dataset.name = d.name;
-    tipImage.classList.remove("missing");
-    tipImage.removeAttribute("src");
-    tipImage.alt = "";
-    imageTimer = setTimeout(() => {
-      tipImage.src = src;
-      tipImage.alt = `The card ${d.name}`;
-    }, 90);
-  }
+  showPicture(d.name);
 }
 tipImage.addEventListener("error", () => tipImage.classList.add("missing"));
+
+// -------------------------------------------------------------- pictures --
+
+// data/images.json has the address of each card's picture on Scryfall's
+// image server, so a picture needs no call to the Scryfall API. The page
+// loads each picture once into an Image and keeps it. It loads the small
+// size (about 12 kB) of the cards on screen ahead of time, and the normal
+// size of a card when the pointer rests on it or near it.
+let pictureHost = "";
+let pictureOf = {};
+const kept = new Map(); // "size/name" -> { ready, failed, done }
+const savesData = navigator.connection?.saveData === true;
+const MOST_AHEAD = 300;
+let queue = [];
+let loading = 0;
+let nearTimer = 0;
+
+function address(name, size) {
+  if (pictureOf[name]) return `${pictureHost}${size}/${pictureOf[name]}`;
+  return `https://api.scryfall.com/cards/named?format=image&version=${size}&fuzzy=${encodeURIComponent(name)}`;
+}
+
+function keep(name, size) {
+  const key = `${size}/${name}`;
+  let entry = kept.get(key);
+  if (!entry) {
+    const image = new Image();
+    image.decoding = "async";
+    entry = { ready: false, failed: false };
+    entry.done = new Promise((resolve) => {
+      image.onload = () => { entry.ready = true; resolve(true); };
+      image.onerror = () => { entry.failed = true; resolve(false); };
+    });
+    image.src = address(name, size);
+    kept.set(key, entry);
+  }
+  return entry;
+}
+
+// Loads pictures ahead of time, six at once. `first` puts them before the
+// pictures that already wait.
+function ahead(names, size, first = false) {
+  if (savesData) return;
+  const wanted = names.filter((name) => pictureOf[name] && !kept.has(`${size}/${name}`)).map((name) => [name, size]);
+  queue = first ? [...wanted, ...queue] : [...queue, ...wanted];
+  next();
+}
+
+function next() {
+  while (loading < 6 && queue.length) {
+    const [name, size] = queue.shift();
+    if (kept.has(`${size}/${name}`)) continue;
+    loading += 1;
+    keep(name, size).done.then(() => { loading -= 1; next(); });
+  }
+}
+
+// The small pictures of the cards on screen, best card first.
+function aheadForScreen() {
+  queue = [];
+  const names = [...$("table").querySelectorAll("tbody tr")].slice(0, MOST_AHEAD).map((row) => row.dataset.name);
+  (window.requestIdleCallback ?? setTimeout)(() => ahead(names, "small"));
+}
+
+// The normal pictures of the cards whose marks are near a point.
+function aheadNear(x, y) {
+  const ids = new Set();
+  for (const reach of [14, 30]) {
+    for (let turn = 0; turn < 8; turn += 1) {
+      const angle = (turn * Math.PI) / 4;
+      const el = document.elementFromPoint(x + reach * Math.cos(angle), y + reach * Math.sin(angle));
+      const id = el?.closest?.("[data-i]")?.dataset.i;
+      if (id !== undefined) ids.add(id);
+    }
+  }
+  const names = [...ids].slice(0, 6).map((id) => rowOf(id)?.dataset.name).filter(Boolean);
+  ahead(names, "normal", true);
+}
+
+function showPicture(name) {
+  if (tipImage.dataset.name === name) return;
+  clearTimeout(imageTimer);
+  tipImage.dataset.name = name;
+  tipImage.classList.remove("missing");
+  tipImage.alt = `The card ${name}`;
+  const put = (size) => {
+    if (tipImage.dataset.name === name) tipImage.src = address(name, size);
+  };
+
+  // With no address on file, ask Scryfall by name. Wait a moment first, so a
+  // quick sweep across the chart does not ask for every card on the way.
+  if (!pictureOf[name]) {
+    tipImage.removeAttribute("src");
+    imageTimer = setTimeout(() => put("normal"), 90);
+    return;
+  }
+  if (kept.get(`normal/${name}`)?.ready) return put("normal");
+
+  // The small picture first, then the normal one once the pointer has rested.
+  const small = keep(name, "small");
+  if (small.ready) {
+    put("small");
+  } else {
+    tipImage.removeAttribute("src");
+    small.done.then((ok) => { if (ok && !kept.get(`normal/${name}`)?.ready) put("small"); });
+  }
+  imageTimer = setTimeout(() => {
+    keep(name, "normal").done.then((ok) => { if (ok) put("normal"); });
+  }, 60);
+}
+
+fetch("data/images.json")
+  .then((response) => (response.ok ? response.json() : null))
+  .then((found) => {
+    if (!found) return;
+    pictureHost = found.host;
+    pictureOf = found.cards;
+    aheadForScreen();
+  })
+  .catch(() => {});
 
 function placeTip(x, y) {
   tip.hidden = false;
@@ -237,6 +345,9 @@ function point(event) {
   setHot(id);
   fillTip(row);
   placeTip(event.clientX, event.clientY);
+  clearTimeout(nearTimer);
+  const { clientX, clientY } = event;
+  nearTimer = setTimeout(() => aheadNear(clientX, clientY), 150);
 }
 
 for (const area of [...Object.values(plots), $("table")]) {
@@ -294,6 +405,8 @@ function showFound() {
     const inFile = files.get(loaded)?.cards.filter(({ name }) => name.toLowerCase().includes(text)) ?? [];
     note.textContent = inFile.length ? "Too little data in this view" : "No card of that name";
   }
+
+  if (found.length <= 8) ahead(found.map((row) => row.dataset.name), "normal", true);
 
   const svg = views.querySelector(".card:not([hidden]) svg");
   for (const row of found) {
