@@ -23,6 +23,10 @@ wheel-check:
 summarize:
     python3 -I scripts/summarize.py
 
+# Write web/guide.html from docs/guide.md.
+guide:
+    python3 -I scripts/guide.py docs/guide.md web/guide.html
+
 # Compile the Blood code to web/cubecurve.wasm.
 build:
     blood build --target wasm32-unknown-unknown --emit cdylib --release -o web/cubecurve.wasm

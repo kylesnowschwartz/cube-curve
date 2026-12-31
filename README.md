@@ -46,6 +46,9 @@ The page has one row of choices and four tabs.
   a column on the left.
 - A "?" button beside a choice or a figure shows what it means. Each chart
   has a closed "How to read this" block.
+- "How to read this page" opens the guide: what to look for in each chart,
+  and the statistical choices behind it. Its text is `docs/guide.md`;
+  `just guide` writes `web/guide.html` from it.
 - [docs/method.md](docs/method.md) explains the adjustment for sample size,
   the tiers, the wheel estimate and the curves.
 
