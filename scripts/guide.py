@@ -1,7 +1,8 @@
 """Turns docs/guide.md (a small subset of Markdown) into web/guide.html.
 
 A line "[Figure n: caption]" becomes the drawing n below, with example values.
-Lines indented by four spaces become a block of formulas.
+Lines indented by four spaces become a block of formulas. Lines that start
+with ">" become the short summary above the list of sections.
 """
 import html
 import re
@@ -87,6 +88,7 @@ def slug(t):
 lines = open(draft).read().split("\n")
 body, toc, i = [], [], 0
 title = ""
+tldr = ""
 while i < len(lines):
     line = lines[i]
     if line.startswith("# "):
@@ -101,6 +103,17 @@ while i < len(lines):
         n, caption = re.match(r"\[Figure (\d+): (.*)\]$", line).groups()
         body.append(f'<figure class="fig">{FIGURES[n]()}<figcaption>{inline(caption[0].upper() + caption[1:])} The values are examples.</figcaption></figure>')
         i += 1
+    elif line.startswith(">"):
+        paras = [[]]
+        while i < len(lines) and lines[i].startswith(">"):
+            text = lines[i][1:].strip()
+            if text:
+                paras[-1].append(text)
+            else:
+                paras.append([])
+            i += 1
+        head = re.sub(r"\*\*", "", paras[0].pop(0))
+        tldr = f'<aside class="tldr" aria-labelledby="tldr"><h2 id="tldr">{html.escape(head, quote=False)}</h2>' + "".join(f"<p>{inline(' '.join(p))}</p>" for p in paras if p) + "</aside>"
     elif line.startswith("    "):
         rows = []
         while i < len(lines) and lines[i].startswith("    "):
@@ -146,6 +159,7 @@ page = f"""<!doctype html>
     <h1>{html.escape(title)}</h1>
     {lead.replace('<p>', '<p class="sub">')}
   </header>
+  {tldr}
   <nav class="toc" aria-label="On this page">
     <ol>
 {chr(10).join(f'      <li><a href="#{s}">{html.escape(n)}</a></li>' for s, n in toc)}

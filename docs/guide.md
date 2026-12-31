@@ -2,6 +2,11 @@
 
 We built this page to answer one question about the Powered Cube: how far apart are the cards, and how much of that distance can we trust? This note records what each chart shows, what to look for in it, and the statistical choices we made, with the trade-off of each.
 
+> **Author's tl;dr**
+> During a pick you have seconds, so do the reading before the draft. For each colour, open Rank and find where the steep part ends. The few cards above that point are worth taking over anything else in the colour. The long flat part after it is a pool of near-equal cards. That shape, for each colour, is the main thing to remember.
+>
+> At the pick, look up each of your two or three candidates with "Find a card" and compare their win rate in hand. If two cards differ by more than about one and a half times the "Uncertainty per card" figure, or a solid tier line sits between them, take the better card. If they do not, the data cannot separate them, so take the card that fits your colours and your curve. When you want two cards from one pack, read the wheel chart in each hover card and take first the card that is less likely to come back. When you build the deck, set "Decks" to your colour pair and cut first the cards that are lowest in that view.
+
 ## Why a ranked list misleads
 
 A ranked list is an ordinal scale. It records which card is ahead and discards the interval between cards, and the interval is the quantity a drafter acts on. The step from 1st to 2nd in a colour can be three points of win rate while the step from 30th to 31st is a hundredth of a point, and a list draws both as one row.

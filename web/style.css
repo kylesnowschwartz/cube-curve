@@ -261,3 +261,6 @@ header { position: relative; }
   margin: 0 0 12px; padding: 10px 14px; overflow-x: auto; background: var(--wash); border-radius: 8px;
   font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink);
 }
+.guide .tldr { margin: 18px 0 0; padding: 14px 18px 6px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--ink); border-radius: 10px; }
+.guide .tldr h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 8px; padding: 0; border: 0; }
+.guide .tldr p { font-size: 15px; }
