@@ -42,8 +42,7 @@ fixed win rate. The strip along the top of each chart names the tiers.
 
 Each dot has the card's colour identity. A card of several colours is a disc
 cut into equal slices, one for each colour. A card of no colour is grey. A
-land takes the colours of the mana it makes. Six digital-only cards are not in
-the 17lands card list; the page draws them grey.
+land takes the colours of the mana it makes.
 
 ## The curves
 
@@ -62,4 +61,5 @@ the 17lands card list; the page draws them grey.
 | `web.blood` | The one function that the page calls |
 | `web/cubecurve.js` | Loads the WebAssembly module and passes bytes in and out |
 | `web/app.js` | The choices and the hover card |
-| `scripts/summarize.py` | Counts the 17lands files into the two files that the page loads |
+| `scripts/live.py` | Turns the live 17lands card data into the two files that the page loads |
+| `scripts/summarize.py` | The same for the 17lands public dataset files |

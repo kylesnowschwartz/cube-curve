@@ -1,5 +1,5 @@
 .blood/
-data/raw/
+data/
 web/data/
 web/cubecurve.wasm
 .playwright-cli/

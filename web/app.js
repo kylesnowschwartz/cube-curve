@@ -51,9 +51,12 @@ async function draw() {
     $("source").textContent = String(error.message ?? error);
     return;
   }
-  const games = Number(facts.games).toLocaleString("en");
-  $("source").textContent =
-    `${facts.event}, ${facts.start} to ${facts.end}: ${games} games from the ${facts.source}.`;
+  const dates = facts.start ? `${facts.start} to ${facts.end}` : `to ${facts.end}`;
+  const games = facts.games ? `: ${Number(facts.games).toLocaleString("en")} games` : "";
+  $("source").textContent = `${facts.event}, ${facts.label.toLowerCase()}, ${dates}${games}. Data: ${facts.source}.`;
+  for (const option of filters.elements.window.options) {
+    if (option.value === chosen.window) option.textContent = facts.label;
+  }
 
   // The module writes markup from the data file. It replaces the characters
   // that mean something in HTML in every card name and type.

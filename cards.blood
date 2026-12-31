@@ -19,6 +19,9 @@ pub struct Card {
     hand_wins: u64 = 0,
     /// Games with the card in the main deck or the sideboard.
     pool_games: u64 = 0,
+    /// Of those, the games with the card in the main deck. A data file that
+    /// leaves this out means the same number as `deck_games`.
+    main_games: Option<u64> = .None,
     /// Times a drafter took the card, and the sum of the pick numbers (from 1).
     picks: u64 = 0,
     pick_total: u64 = 0,
@@ -111,7 +114,7 @@ pub fn Measure.value(m: Measure, c: Card) -> f64 requires m.sample(c) > 0 {
     match m {
         .HandWinRate => c.hand_wins.to_f64() / n,
         .DeckWinRate => c.deck_wins.to_f64() / n,
-        .MainDeckRate => c.deck_games.to_f64() / n,
+        .MainDeckRate => (c.main_games ?? c.deck_games).to_f64() / n,
         .PickPosition => c.pick_total.to_f64() / n,
     }
 }

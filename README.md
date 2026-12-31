@@ -19,7 +19,7 @@ picture.
 ## Run it
 
 ```sh
-just fetch   # download the data (about 120 MB) and count it: about one minute
+just fetch   # download the current cube's card data from 17lands: a few seconds
 just serve   # build the page and serve it at http://127.0.0.1:8137/
 ```
 
@@ -38,9 +38,11 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 ## Limits
 
-- The data is the [17lands public datasets](https://www.17lands.com/public_datasets),
-  the only 17lands data permitted for use outside its site. The Powered Cube
-  files cover 30 October to 19 November 2025. `just fetch` picks up a newer run
-  when 17lands publishes one.
+- `just fetch` reads the card data of the [17lands](https://www.17lands.com)
+  site for the current cube. 17lands marks that data as for use on its own
+  site only. Keep it on your machine, and do not publish the page with it.
+- `just fetch-public` uses the [17lands public datasets](https://www.17lands.com/public_datasets)
+  instead (about 120 MB). 17lands permits their use, but they can be a year
+  old and hold an older cube list.
 - Card pictures load from [Scryfall](https://scryfall.com), so they need a
   network connection.

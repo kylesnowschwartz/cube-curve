@@ -6,8 +6,13 @@ export PATH := env_var('HOME') + "/.blood/bin:" + env_var('PATH')
 default:
     @just --list
 
-# Download the 17lands public dataset and count it into web/data/.
+# Download the current cube's card data from the 17lands site into web/data/.
+# Keep that data on this machine: see the caution in scripts/fetch-live.sh.
 fetch:
+    scripts/fetch-live.sh
+
+# Download the 17lands public dataset (an older run) and count it into web/data/.
+fetch-public:
     scripts/fetch-data.sh
 
 # Count the downloaded dataset again, without a new download.

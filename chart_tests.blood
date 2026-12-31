@@ -127,6 +127,17 @@ test "each part marks every charted card once for the pointer" {
     assert summary(snap, o, v).contains("1 left out: under 200 games in hand")
 }
 
+test "the main deck rate uses the main deck games when the file gives them" {
+    let text = r#"{"cards":[
+        {"name":"Given","group":"R","deck_games":0,"pool_games":1000,"main_games":250},
+        {"name":"Left Out","group":"R","deck_games":400,"pool_games":1000}
+    ]}"#
+    let snap = cubecurve.cards.parse(text) catch { std.json.Bad { .. } => cubecurve.cards.Snapshot {} }
+    let m = cubecurve.cards.Measure.MainDeckRate
+    assert m.value(snap.cards[0]) == 0.25
+    assert m.value(snap.cards[1]) == 0.4
+}
+
 test "a group with no cards still draws" {
     let snap = sample()
     let o = Options { measure: .HandWinRate, group: 5 }
