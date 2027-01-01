@@ -21,6 +21,7 @@
       <li><a href="#why-a-ranked-list-misleads">Why a ranked list misleads</a></li>
       <li><a href="#the-four-measures">The four measures</a></li>
       <li><a href="#the-adjustment-for-sample-size">The adjustment for sample size</a></li>
+      <li><a href="#the-likely-range">The likely range: 9 times in 10</a></li>
       <li><a href="#spread">Spread: which cards are alike</a></li>
       <li><a href="#rank">Rank: how much each step down costs</a></li>
       <li><a href="#tiers">Tiers</a></li>
@@ -60,6 +61,15 @@ likely range       θᵢ ± 1.645 √(Bᵢ σᵢ²), kept inside 0% to 100%</pre
 <p>The model has three limits that we know of.</p>
 <ul><li><strong>Independence:</strong> it treats each game as an independent trial. Games from one draft share a deck, so the ranges that we draw are probably too narrow.</li><li><strong>One prior:</strong> every card shrinks toward the same centre. A class of cards with a different true mean, such as cheap mana artifacts, shrinks slightly the wrong way.</li><li><strong>Plug-in estimates:</strong> the ranges treat μ and τ² as known. They leave out the uncertainty in both.</li></ul>
 <p>The checkbox switches the adjustment off, and the range then becomes the plain interval pᵢ ± 1.645 √(pᵢ(1 − pᵢ)/nᵢ). The pick position has no adjustment and no range.</p>
+<h2 id="the-likely-range">The likely range: 9 times in 10</h2>
+<p>A win rate from a limited number of games is partly chance, like the share of heads in a series of coin flips. Ajani, Nacatl Pariah won 62.0% of 7,030 games in hand. The same players in 7,030 more games could produce 61.4% or 62.6% with no change in the card. The likely range says how far chance alone can move the figure.</p>
+<p>The size of that chance error is the standard error. For a plain win rate p from n games it is</p>
+<pre class="math">standard error = √(p(1 − p)/n)        Ajani: √(0.62 × 0.38 / 7,030) = 0.58 points</pre>
+<p>Chance errors follow a bell curve, and 90% of a bell curve lies within 1.645 standard errors of its centre. The range is therefore</p>
+<pre class="math">value ± 1.645 × standard error        Ajani, adjusted: 61.7% ± 1.0, or 60.8% to 62.7%</pre>
+<p>What to read:</p>
+<ul><li><strong>More games, narrower range.</strong> The width falls with the square root of the games: four times the games give half the width.</li><li><strong>9 in 10 is a rate over many cards.</strong> Of 100 such ranges, about 90 hold the true win rate of their card and about 10 miss it. With 540 cards on the page, expect about 50 cards whose true value is outside their range.</li><li><strong>Two cards need a wider margin than one.</strong> The doubt about a difference combines the doubt about both cards: 1.645 √(sa² + sb²). For Ajani (61.7%) and Ocelot Pride (60.6%) the margin is about 1.4 points and the difference is 1.1 points, so the data does not separate them. The tier lines and the Compare tab use this test.</li><li><strong>The range covers chance only.</strong> It does not cover bias, for example a card that wins more because stronger players take it.</li></ul>
+<p>We use 90% where much of science uses 95%. A draft pick is a small decision, and with two weeks of games a 95% margin would call almost every pair of neighbouring cards unseparated. The level is our choice.</p>
 <h2 id="spread">Spread: which cards are alike</h2>
 <p>Each card is a dot at its value, with better values to the right. We raise nearby dots until they clear each other, so the height of a stack shows how many cards share a value.</p>
 <p>The solid curve is a kernel density estimate with a Gaussian kernel. We set its bandwidth to half of Silverman's rule, h = 0.5 × 0.9 s K^(−1/5), where K is the number of cards on screen and s is the standard deviation of their values. The full rule is tuned for a single bell-shaped group and smooths away the small groups that we want to see. The trade-off is that a narrow bandwidth also draws peaks that are only noise.</p>

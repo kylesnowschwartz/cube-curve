@@ -71,6 +71,27 @@ The model has three limits that we know of.
 
 The checkbox switches the adjustment off, and the range then becomes the plain interval pᵢ ± 1.645 √(pᵢ(1 − pᵢ)/nᵢ). The pick position has no adjustment and no range.
 
+## The likely range: 9 times in 10
+
+A win rate from a limited number of games is partly chance, like the share of heads in a series of coin flips. Ajani, Nacatl Pariah won 62.0% of 7,030 games in hand. The same players in 7,030 more games could produce 61.4% or 62.6% with no change in the card. The likely range says how far chance alone can move the figure.
+
+The size of that chance error is the standard error. For a plain win rate p from n games it is
+
+    standard error = √(p(1 − p)/n)        Ajani: √(0.62 × 0.38 / 7,030) = 0.58 points
+
+Chance errors follow a bell curve, and 90% of a bell curve lies within 1.645 standard errors of its centre. The range is therefore
+
+    value ± 1.645 × standard error        Ajani, adjusted: 61.7% ± 1.0, or 60.8% to 62.7%
+
+What to read:
+
+- **More games, narrower range.** The width falls with the square root of the games: four times the games give half the width.
+- **9 in 10 is a rate over many cards.** Of 100 such ranges, about 90 hold the true win rate of their card and about 10 miss it. With 540 cards on the page, expect about 50 cards whose true value is outside their range.
+- **Two cards need a wider margin than one.** The doubt about a difference combines the doubt about both cards: 1.645 √(sa² + sb²). For Ajani (61.7%) and Ocelot Pride (60.6%) the margin is about 1.4 points and the difference is 1.1 points, so the data does not separate them. The tier lines and the Compare tab use this test.
+- **The range covers chance only.** It does not cover bias, for example a card that wins more because stronger players take it.
+
+We use 90% where much of science uses 95%. A draft pick is a small decision, and with two weeks of games a 95% margin would call almost every pair of neighbouring cards unseparated. The level is our choice.
+
 ## Spread: which cards are alike
 
 Each card is a dot at its value, with better values to the right. We raise nearby dots until they clear each other, so the height of a stack shows how many cards share a value.
