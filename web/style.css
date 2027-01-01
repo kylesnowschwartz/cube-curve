@@ -274,11 +274,11 @@ header { position: relative; }
 /* The Compare view. */
 .compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .compare-bar .find { margin-left: 0; }
-.compare-bar select {
+.compare-table select {
   font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
-  border: 1px solid var(--ink-2); border-radius: 6px; padding: 5px 8px; height: 34px;
+  border: 1px solid var(--ink-2); border-radius: 6px; padding: 2px 6px; height: 26px;
 }
-.compare-bar select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.compare-table select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .compare-hint, .compare-empty { color: var(--ink-2); font-size: 12px; margin: 6px 0 0; }
 .compare-summary { margin: 4px 0 14px; padding-left: 18px; font-size: 14px; }
 .compare-summary li { margin-bottom: 4px; }
@@ -351,3 +351,5 @@ tbody tr.unranked td { color: var(--ink-2); }
 .zoom svg g.dot, .zoom svg text.mid { transform-origin: center; }
 .zoom svg text.end { transform-origin: right center; }
 .zoom svg line, .zoom svg path, .zoom svg rect { vector-effect: non-scaling-stroke; }
+
+.compare-table select { margin-left: 4px; }

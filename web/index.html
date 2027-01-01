@@ -195,14 +195,10 @@
         <label class="find">Add a card
           <input type="search" id="compare-add" list="names" placeholder="Card name" autocomplete="off" spellcheck="false">
         </label>
-        <label class="find">Seen at pick
-          <select id="compare-pick">
-            <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option>
-          </select>
-        </label>
+        <button type="button" id="compare-clear" class="compare-remove" hidden>Clear all</button>
         <span id="compare-note" class="find-note" role="status"></span>
       </div>
-      <p class="compare-hint">Or hold Shift and click a card in a chart or in the table. Up to four cards, against all cards of the chosen dates and decks.</p>
+      <p class="compare-hint">Or Shift-click a card in a chart or in the table. Up to four cards.</p>
       <div id="compare" class="plot"></div>
     </section>
 

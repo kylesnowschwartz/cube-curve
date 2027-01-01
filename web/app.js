@@ -399,6 +399,7 @@ const MOST_COMPARED = 4;
 const DASHES = ["", "7 4", "2 4", "9 3 2 3"];
 const compareAdd = $("compare-add");
 let compared = [];
+let comparePick = 3; // the pick at which the cards are seen, for the chance to wheel
 try {
   compared = JSON.parse(sessionStorage.getItem("cube-curve-compared") ?? "[]").slice(0, MOST_COMPARED);
 } catch {
@@ -624,7 +625,7 @@ function compareTable(cards, pick) {
     row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
     row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
     row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
-    row(`Wheels at pick ${pick}`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => percent(chance, 0), 1),
+    row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => percent(chance, 0), 1),
     row("Games in hand", (card) => (card.hand ? card.hand.sample : null), (card, games) => games.toLocaleString("en")),
   ];
   return `<div class="compare-scroll"><table class="compare-table"><thead>${head}</thead><tbody>${body.join("")}</tbody></table></div>`;
@@ -632,13 +633,14 @@ function compareTable(cards, pick) {
 
 function drawCompare() {
   keepCompared();
+  $("compare-clear").hidden = compared.length === 0;
   const box = $("compare");
   if (!chosen || $("panel-compare").hidden) return;
   if (!compared.length) {
     box.innerHTML = '<p class="compare-empty">Add two cards to compare them.</p>';
     return;
   }
-  const pick = Number($("compare-pick").value);
+  const pick = comparePick;
   // Best win rate in hand first; a card with no rank goes last.
   const rate = (card) => (has(card.hand) ? card.hand.value : -1);
   const cards = compared.map(factsOf).sort((a, b) => rate(b) - rate(a));
@@ -671,7 +673,19 @@ compareAdd.addEventListener("input", () => addTyped(true));
 compareAdd.addEventListener("keydown", (event) => {
   if (event.key === "Enter") addTyped(false);
 });
-$("compare-pick").addEventListener("change", drawCompare);
+// The pick at which the cards are seen is chosen in the row that it changes.
+$("compare").addEventListener("change", (event) => {
+  if (!event.target.matches(".compare-pick")) return;
+  comparePick = Number(event.target.value);
+  drawCompare();
+  $("compare").querySelector(".compare-pick")?.focus();
+});
+$("compare-clear").addEventListener("click", () => {
+  compared = [];
+  $("compare-note").textContent = "";
+  drawCompare();
+  compareAdd.focus();
+});
 $("compare").addEventListener("click", (event) => {
   const name = event.target.closest(".compare-remove")?.dataset.name;
   if (name) removeCompared(name);
