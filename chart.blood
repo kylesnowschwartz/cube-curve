@@ -70,14 +70,13 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
     let measured: Vec<f64> = []
     let tries: Vec<f64> = []
     let left_out: Vec<u64> = []
-    let wanted = cubecurve.cards.group_name(o.group)
     for i in 0..snap.cards.len() {
         let c = snap.cards[i]
         if m.sample(c) >= m.least_sample() {
             ids.push(i)
             measured.push(m.value(c))
             tries.push(m.sample(c).to_f64())
-        } else if o.group == 0 || c.group == wanted {
+        } else if cubecurve.cards.in_groups(o.group, c.group) {
             left_out.push(i)
         }
     }
@@ -87,7 +86,7 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
     let adjusted = cubecurve.stats.adjust(measured, tries)
     for k in 0..ids.len() {
         let c = snap.cards[ids[k]]
-        if o.group != 0 && c.group != wanted { continue }
+        if !cubecurve.cards.in_groups(o.group, c.group) { continue }
         let value = measured[k]
         let error: f64 = 0.0
         if m.is_share() {
@@ -251,7 +250,7 @@ pub fn summary(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         count.push(" of ")
         show_count(mut count, n + missing)
     }
-    let word = cubecurve.cards.group_word(o.group)
+    let word = cubecurve.cards.groups_word(o.group)
     let label = if word.is_empty() { "Cards" } else { "Cards, $word" }
     let note = ""
     if missing > 3 {
@@ -734,7 +733,6 @@ pub fn result_measure(o: Options) -> cubecurve.cards.Measure {
 pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     let m = result_measure(o)
     let all = build(snap, Options { measure: m, group: 0, tiers: 1, adjusted: o.adjusted, width: o.width })
-    let wanted = cubecurve.cards.group_name(o.group)
     let w = std.f64.max(320.0, o.width)
     let s = ""
 
@@ -750,7 +748,7 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
         let x = average_pick(c)
         xs.push(x)
         ys.push(mark.value)
-        if o.group == 0 || c.group == wanted {
+        if cubecurve.cards.in_groups(o.group, c.group) {
             px.push(x)
             py.push(mark.value)
             ids.push(mark.card)

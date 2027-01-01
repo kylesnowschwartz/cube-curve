@@ -45,7 +45,8 @@ function choices() {
     file: decks ? `last14-${decks}` : filters.elements.window.value,
     decks,
     measure: Number(form.get("measure")),
-    group: Number(form.get("group")),
+    // The chosen groups as one number: group k adds 2 to the power k; 0 is every card.
+    group: form.getAll("group").reduce((sum, code) => sum + (code === "0" ? 0 : 2 ** Number(code)), 0),
     tiers: Number(form.get("tiers")),
     adjusted: form.get("adjusted") === "on",
     width: Math.max(320, Math.floor(panel.querySelector(".plot, .scroll").clientWidth)),
@@ -751,13 +752,35 @@ function showFound() {
   hideTip();
 }
 
+// The colour groups. A press chooses one group. A press with Shift adds the
+// group to the chosen ones or takes it away, so two colours can be on screen
+// together. "All" stands alone.
+const groupBoxes = [...$("groups").querySelectorAll("input")];
+function chooseGroups(codes) {
+  if (!codes.length || codes.includes("0")) codes = ["0"];
+  for (const box of groupBoxes) box.checked = codes.includes(box.value);
+}
+let withShift = false;
+for (const kind of ["pointerdown", "keydown"]) {
+  $("groups").addEventListener(kind, (event) => { withShift = event.shiftKey; }, true);
+}
+// This runs before the form's own "change" listener, which draws the page.
+$("groups").addEventListener("change", (event) => {
+  const box = event.target;
+  if (withShift && box.value !== "0") {
+    chooseGroups(groupBoxes.filter((other) => other.checked && other.value !== "0").map((other) => other.value));
+  } else {
+    chooseGroups([box.value]);
+  }
+});
+
 // A card of another colour group is not on screen: show every group.
 find.addEventListener("input", () => {
   const text = find.value.trim().toLowerCase();
   const onScreen = [...$("table").querySelectorAll("tbody tr")].some((row) => row.dataset.name.toLowerCase().includes(text));
   const inFile = files.get(loaded)?.cards.some(({ name }) => name.toLowerCase().includes(text));
-  if (text && !onScreen && inFile && filters.elements.group.value !== "0") {
-    filters.elements.group.value = "0";
+  if (text && !onScreen && inFile && chosen?.group) {
+    chooseGroups(["0"]);
     draw();
   } else {
     showFound();

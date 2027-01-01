@@ -133,24 +133,28 @@ a { color: inherit; }
 .filters .check { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
 
 /* The card colours: one chip each, with the colour's dot. */
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; user-select: none; }
 .seg label { display: block; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span {
   display: flex; align-items: center; gap: 6px; padding: 0 11px 0 9px; line-height: 28px; cursor: pointer;
   color: var(--ink); font-size: 13px; font-weight: 400; background: var(--surface); border: 1px solid var(--axis); border-radius: 16px;
 }
-.seg span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--edge); flex: none; }
+/* Each pill has the mana symbol of its group, on the colour of the chart's dots. */
+.seg span::before {
+  content: ""; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--edge); flex: none;
+  background-repeat: no-repeat; background-position: center; background-size: 64%;
+}
 .seg input[value="0"] + span::before { display: none; }
 .seg input[value="0"] + span { padding-left: 11px; }
-.seg input[value="1"] + span::before { background: var(--cW); }
-.seg input[value="2"] + span::before { background: var(--cU); }
-.seg input[value="3"] + span::before { background: var(--cB); }
-.seg input[value="4"] + span::before { background: var(--cR); }
-.seg input[value="5"] + span::before { background: var(--cG); }
-.seg input[value="6"] + span::before { background: linear-gradient(90deg, var(--cW) 50%, var(--cR) 50%); }
-.seg input[value="7"] + span::before { background: var(--cC); }
-.seg input[value="8"] + span::before { background: var(--cC); border-radius: 2px; }
+.seg input[value="1"] + span::before { background-color: var(--cW); background-image: url(icons/w.svg); }
+.seg input[value="2"] + span::before { background-color: var(--cU); background-image: url(icons/u.svg); }
+.seg input[value="3"] + span::before { background-color: var(--cB); background-image: url(icons/b.svg); }
+.seg input[value="4"] + span::before { background-color: var(--cR); background-image: url(icons/r.svg); }
+.seg input[value="5"] + span::before { background-color: var(--cG); background-image: url(icons/g.svg); }
+.seg input[value="6"] + span::before { background-color: #d9bf63; background-image: url(icons/multiple.svg); }
+.seg input[value="7"] + span::before { background-color: var(--cC); background-image: url(icons/c.svg); }
+.seg input[value="8"] + span::before { background-color: var(--cC); background-image: url(icons/land.svg); border-radius: 3px; }
 .seg span:hover { border-color: var(--ink-2); }
 .seg input:checked + span { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -444,3 +448,5 @@ svg text.side-name { font-size: 12px; font-weight: 600; }
 svg text.side-name.end { text-anchor: end; }
 svg text.side-name:not(.end) { fill: var(--over-ink); }
 svg text.side-name.end { fill: var(--under-ink); }
+
+.seg-hint { margin: 6px 0 0; font-size: 11px; font-weight: 400; color: var(--ink-2); }

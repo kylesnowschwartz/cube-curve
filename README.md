@@ -41,7 +41,8 @@ The page has one group of choices and five tabs.
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
 - You choose the dates, the decks (all, or one colour pair), the measure, the
-  cards' colour and the number of tiers.
+  cards' colour and the number of tiers. Shift-click a second colour to see
+  two colour groups together.
 - Dates: last week, last two weeks, the whole latest run, the last two runs, or
   all runs. A longer choice has more games for each card, and it mixes in
   games from earlier card lists.
@@ -71,6 +72,9 @@ The page has one group of choices and five tabs.
   7th day of a run, and get permission before any scheduled download.
 - The chance to wheel is an estimate from the card's average pick position.
   It is not a count of real wheels in the current cube.
+- The mana symbols on the colour choices come from the
+  [Mana font project](https://github.com/andrewgioia/mana). The symbol images
+  are copyright Wizards of the Coast.
 - `just fetch-public` uses the [17lands public datasets](https://www.17lands.com/public_datasets)
   instead (about 120 MB). 17lands permits their use, but they can be a year
   old and hold an older cube list.

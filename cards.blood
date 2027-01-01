@@ -172,7 +172,42 @@ pub fn colour_words(colors: str) -> str {
     if out.is_empty() { "Colourless" } else { out }
 }
 
-/// The group as the page words it, for the sentence "63 red cards".
+/// Whether a card of colour group `group` is among the chosen groups. The
+/// page gives the chosen groups as one number: filter code k adds 2 to the
+/// power k, so red (code 4) and white (code 1) together are 16 + 2. The
+/// number 0 means every card.
+pub fn in_groups(chosen: u32, group: str) -> bool {
+    if chosen == 0 { return true }
+    let code: u32 = 1
+    let rest = chosen / 2
+    while code <= 8 {
+        if rest % 2 == 1 && group_name(code) == group { return true }
+        rest = rest / 2
+        code = code + 1
+    }
+    false
+}
+
+/// The chosen groups as the page words them: "red", "white and red", or
+/// "white, blue and red". Empty for every card.
+pub fn groups_word(chosen: u32) -> str {
+    let words: Vec<str> = []
+    let code: u32 = 1
+    let rest = chosen / 2
+    while code <= 8 {
+        if rest % 2 == 1 { words.push(group_word(code)) }
+        rest = rest / 2
+        code = code + 1
+    }
+    let out = ""
+    for i in 0..words.len() {
+        if i > 0 { out.push(if i + 1 == words.len() { " and " } else { ", " }) }
+        out.push(words[i])
+    }
+    out
+}
+
+/// One group as the page words it, for the sentence "63 red cards".
 pub fn group_word(code: u32) -> str {
     match code {
         1 => "white",

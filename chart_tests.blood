@@ -15,7 +15,7 @@ priv fn sample() -> cubecurve.cards.Snapshot {
 }
 
 priv fn red(measure: cubecurve.cards.Measure) -> Options {
-    Options { measure, group: 4, tiers: 3 }
+    Options { measure, group: 16, tiers: 3 }
 }
 
 test "the view holds the group's cards, best first, without thin samples" {
@@ -44,7 +44,7 @@ test "an adjusted value sits between the measured value and the average" {
     assert top.value < top.measured
     assert top.value > v.center
     assert top.low < top.value && top.value < top.high
-    let plain = build(sample(), Options { measure: .HandWinRate, group: 4, tiers: 3, adjusted: false })
+    let plain = build(sample(), Options { measure: .HandWinRate, group: 16, tiers: 3, adjusted: false })
     assert plain.marks[0].value == plain.marks[0].measured
 }
 
@@ -143,7 +143,7 @@ test "the main deck rate uses the main deck games when the file gives them" {
 
 test "a group with no cards still draws" {
     let snap = sample()
-    let o = Options { measure: .HandWinRate, group: 5 }
+    let o = Options { measure: .HandWinRate, group: 32 }
     let v = build(snap, o)
     assert v.marks.len() == 0
     assert spread_chart(snap, o, v).contains("No cards in this group")
@@ -153,7 +153,7 @@ test "a group with no cards still draws" {
 
 test "one card alone still draws" {
     let snap = sample()
-    let o = Options { measure: .HandWinRate, group: 2 }
+    let o = Options { measure: .HandWinRate, group: 4 }
     let v = build(snap, o)
     assert v.marks.len() == 1
     assert spread_chart(snap, o, v).contains("Blue One")
@@ -162,14 +162,14 @@ test "one card alone still draws" {
 
 test "a boundary between two close cards is soft, and one across a gap is clear" {
     // With five tiers each red card is its own tier.
-    let v = build(sample(), Options { measure: .HandWinRate, group: 4, tiers: 5 })
+    let v = build(sample(), Options { measure: .HandWinRate, group: 16, tiers: 5 })
     assert v.firm.len() == 5
     assert v.firm[0]
     assert !v.firm[1]
     assert v.firm[2]
     assert !v.firm[3]
     assert v.firm[4]
-    let chart = rank_chart(sample(), Options { measure: .HandWinRate, group: 4, tiers: 5 }, v)
+    let chart = rank_chart(sample(), Options { measure: .HandWinRate, group: 16, tiers: 5 }, v)
     assert chart.contains("class=\"cut\"")
     assert chart.contains("class=\"cut soft\"")
 }
@@ -233,4 +233,15 @@ test "the facts of a card with few samples say so, and an unknown card has none"
     assert facts.contains("pick\t-\t4\n")
     assert !facts.contains("wheel")
     assert card_facts(snap, red(.HandWinRate), 99).is_empty()
+}
+
+test "two colour groups can be on screen together" {
+    let snap = sample()
+    let o = Options { measure: .HandWinRate, group: 16 + 4, tiers: 2 }
+    let v = build(snap, o)
+    assert v.marks.len() == 6
+    assert summary(snap, o, v).contains("Cards, blue and red")
+    assert cubecurve.cards.groups_word(2 + 4 + 16) == "white, blue and red"
+    assert cubecurve.cards.in_groups(0, "Land")
+    assert !cubecurve.cards.in_groups(16, "U")
 }
