@@ -46,6 +46,8 @@ The page has one group of choices and five tabs.
   all runs. A longer choice has more games for each card, and it mixes in
   games from earlier card lists.
 - "Find a card" marks a card by name in the open tab.
+- The sun and moon button changes between light and dark mode. Without a
+  press, the page follows the system setting.
 - The magnifying glass on a chart opens it in a popup. There the wheel or the
   + and − buttons zoom the chart, and a drag moves it.
 - The hover card shows the card's picture, its figures, and its chance to

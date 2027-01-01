@@ -41,10 +41,55 @@
     --edge: rgba(255, 255, 255, 0.55);
   }
 }
+/* The sun and moon button sets data-theme on the page, which wins over the
+   system setting. */
+html[data-theme="light"] .viz-root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --wash: rgba(102, 102, 102, 0.10);
+  --hot: #191919;
+  --focus: #257de0;
+  /* The five colours of Magic, and grey for cards of no colour. */
+  --cW: #f7efcf;
+  --cU: #2a7fd4;
+  --cB: #2b2730;
+  --cR: #d63c2f;
+  --cG: #1f9a55;
+  --cC: #b3aea6;
+  --edge: rgba(0, 0, 0, 0.5);
+}
+html[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --wash: rgba(156, 156, 156, 0.12);
+  --hot: #efefef;
+  --focus: #519ced;
+  --cW: #f4ecd0;
+  --cU: #3c8fe6;
+  --cB: #4d4556;
+  --cR: #e2533f;
+  --cG: #2fae66;
+  --cC: #8e8a85;
+  --edge: rgba(255, 255, 255, 0.55);
+}
 
 * { box-sizing: border-box; }
 html { background: #f9f9f9; }
 @media (prefers-color-scheme: dark) { html { background: #0b0b0b; } }
+html[data-theme="light"] { background: #f9f9f9; }
+html[data-theme="dark"] { background: #0b0b0b; }
 body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; color: var(--ink); }
 h1 { font-size: 22px; margin: 0 0 2px; }
@@ -226,7 +271,18 @@ footer { margin-top: 18px; font-size: 12px; }
 
 /* The link to the guide, and the guide page itself. */
 header { position: relative; }
-.guide-link { position: absolute; top: 4px; right: 0; font-size: 13px; }
+.guide-link { position: absolute; top: 4px; right: 42px; font-size: 13px; }
+.theme {
+  position: absolute; top: -2px; right: 0; width: 30px; height: 30px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px;
+}
+.theme:hover { border-color: var(--ink-2); }
+.theme:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.theme svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The button shows the mode that a press changes to. */
+.theme .sun, html[data-theme="dark"] .theme .moon { display: none; }
+html[data-theme="dark"] .theme .sun { display: block; }
 .guide { max-width: 800px; }
 .guide .crumb { margin: 0 0 6px; font-size: 13px; color: var(--ink-2); }
 .guide h1 { font-size: 26px; margin-bottom: 8px; }
@@ -353,3 +409,6 @@ tbody tr.unranked td { color: var(--ink-2); }
 .zoom svg line, .zoom svg path, .zoom svg rect { vector-effect: non-scaling-stroke; }
 
 .compare-table select { margin-left: 4px; }
+
+/* On a narrow window the guide link goes below the title, clear of the sun and moon button. */
+@media (max-width: 540px) { .guide-link { position: static; display: inline-block; margin: 0 0 6px; } }
