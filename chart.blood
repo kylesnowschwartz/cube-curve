@@ -1091,18 +1091,35 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
 pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let m = o.measure
     let shows_adjusted = m.is_share() && o.adjusted
-    let s = "<thead><tr><th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"rank\" title=\"Sort by rank\">Rank</button></th><th>Card</th><th>Tier</th>"
+    let s = "<thead><tr><th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"rank\" title=\"Sort by rank\">Rank</button></th><th>Card</th>"
+    heading(mut s, "", "Tier", "Cards in one tier are not clearly different from each other. The Tiers choice sets how the page makes the tiers.")
     if shows_adjusted {
-        s.push("<th class=\"n\" title=\"The rate after the adjustment for sample size\">Adjusted</th><th class=\"n\" title=\"The rate as the data has it\">Measured</th>")
+        heading(mut s, "n", "Adjusted", "The measured rate, moved toward the average of all cards in the cube. A card with few games moves far, because a rate from few games is mostly chance. A card with many games hardly moves.&#10;&#10;The page ranks by this figure. Untick &quot;Adjust for sample size&quot; to rank by the measured rate.")
+        heading(mut s, "n", "Measured", "The rate as the data has it, with no adjustment.")
     } else {
         s.push("<th class=\"n\">${m.title()}</th>")
     }
-    if m.is_share() { s.push("<th class=\"n\" title=\"The range that holds the card's true value 9 times in 10\">Likely range</th>") }
-    s.push("<th class=\"n\">Against average</th>")
-    if m.is_win_rate() {
-        s.push("<th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"wheel\" title=\"The chance that the card wheels when you see it first in a pack, times its win rate above the average of the shown cards, in points. High for a card that is strong and likely to come back. Zero for a card at or below the average. Press to sort.\">Wheel value</button></th>")
+    if m.is_share() {
+        heading(mut s, "n", "Likely range", "The card's true rate is inside this range 9 times in 10.&#10;&#10;The rate in the data comes from a limited number of games, so the true rate can be higher or lower. More games give a narrower range. When the ranges of two cards overlap for most of their length, the data cannot separate the cards.")
     }
-    s.push("<th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
+    heading(mut s, "n", "Against average", if m.is_share() {
+        "The card's rate minus the average rate of the cards in this table. +2.0 points is a rate 2 percentage points above that average."
+    } else {
+        "The card's pick position minus the average of the cards in this table. −0.40 picks is a card that drafters take 0.4 picks earlier than that average."
+    })
+    if m.is_win_rate() {
+        s.push("<th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"wheel\" title=\"Sort by wheel value\">Wheel value</button> ")
+        help(mut s, "Wheel value", "The chance that the card wheels when you see it first in a pack, times its win rate above the average of the cards in this table, in points.&#10;&#10;High for a card that is strong and likely to come back: you can pass it once and probably still get it. Zero for a card at or below the average. Press the name to sort.")
+        s.push("</th>")
+    }
+    let counted = match m {
+        .HandWinRate => "Games in which a player had the card in hand at some time.",
+        .DeckWinRate => "Games played by decks with the card in the main deck.",
+        .MainDeckRate => "Games played by drafters who owned the card, in the main deck or out of it.",
+        .PickPosition => "Times that a drafter took the card.",
+    }
+    heading(mut s, "n", capital(m.sample_noun()), "$counted A card needs ${m.least_sample()} for a rank.")
+    s.push("</tr></thead><tbody>")
 
     for i in 0..v.marks.len() {
         let mark = v.marks[i]
@@ -1179,6 +1196,18 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     }
     s.push("</tbody>")
     s
+}
+
+/// A "?" button that shows `text` while the pointer or the focus is on it.
+priv fn help(mut s: str, label: str, text: str) {
+    s.push("<button type=\"button\" class=\"help\" aria-label=\"About: $label\" data-help=\"$text\">?</button>")
+}
+
+/// A column heading with its "?" button.
+priv fn heading(mut s: str, class: str, label: str, text: str) {
+    s.push("<th class=\"$class\">$label ")
+    help(mut s, label, text)
+    s.push("</th>")
 }
 
 priv fn capital(word: str) -> str {
