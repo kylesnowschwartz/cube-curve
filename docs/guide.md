@@ -87,7 +87,7 @@ What to read:
 
 - **More games, narrower range.** The width falls with the square root of the games: four times the games give half the width.
 - **9 in 10 is a rate over many cards.** Of 100 such ranges, about 90 hold the true win rate of their card and about 10 miss it. With 540 cards on the page, expect about 50 cards whose true value is outside their range.
-- **Two cards need a wider margin than one.** The doubt about a difference combines the doubt about both cards: 1.645 √(sa² + sb²). For Ajani (61.7%) and Ocelot Pride (60.6%) the margin is about 1.4 points and the difference is 1.1 points, so the data does not separate them. The tier lines and the Compare tab use this test.
+- **Two cards need a wider margin than one.** The doubt about a difference combines the doubt about both cards: 1.645 √(sa² + sb²). For Ajani (61.7%) and Ocelot Pride (60.6%) the margin is about 1.4 points and the difference is 1.1 points, so the data does not separate them. The tier lines, the Compare tab and the fade of the cards when you point at one all use this test.
 - **The range covers chance only.** It does not cover bias, for example a card that wins more because stronger players take it.
 
 We use 90% where much of science uses 95%. A draft pick is a small decision, and with two weeks of games a 95% margin would call almost every pair of neighbouring cards unseparated. The level is our choice.
@@ -137,6 +137,8 @@ The rule has costs that you should know.
 
 This is the one-dimensional k-means objective over runs of neighbouring cards. We solve it exactly by dynamic programming, so the result does not depend on a starting point. We prefer it to cuts at fixed ranks and to letter grades at fixed distances from the mean, because both of those place boundaries without regard to where the cards separate, and can split a group of near-equal cards.
 
+[Figure 3: twelve cards in three groups. Cuts after every fourth card split the middle group. Natural breaks cut where the cards separate.]
+
 The method needs a count k, and it has a fault for a drafter. It makes the total squared distance small, so it cuts finely in the middle, where the cards are many, and leaves the thin ends as wide tiers. With black-green decks and four tiers, tier 1 ran from 60.3% to 55.1%, and 66 of its 171 pairs of cards were clearly different by the test below. That is why Auto is the default, and natural breaks serve only when you want a fixed count, for example the same count in two views.
 
 We also test each boundary. For the two cards a and b beside it,
@@ -153,8 +155,6 @@ What to read:
 - **A solid line is the strong statement.** Across a solid line, the two cards beside it are clearly different. Across a dotted line, only cards further apart are.
 - **Tiers belong to the view.** Tier 1 of red and tier 1 of all cards are different groups.
 
-[Figure 3: twelve cards in three groups. Cuts after every fourth card split the middle group. Natural breaks cut where the cards separate.]
-
 ## Underrated/Overrated
 
 Each card is placed by its average pick position (across) and by the chosen measure (up). When the measure is the pick position itself, the vertical axis is the win rate in hand. A card needs 50 picks and 200 games to appear.
@@ -170,7 +170,7 @@ What to read:
 - **The two tints** mark the sides of the line: "Underrated" above it and "Overrated" below it. The chart names the five cards furthest from the line on each side.
 - **A card above the line** has a better result than the cards that go at the same point of the draft. Drafters may undervalue it.
 - **A card below the line** has a worse result than its pick position predicts. Drafters may overvalue it, or the card is strong only in the right deck, and its mean includes the drafters who took it and could not use it.
-- **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The chart also cannot say whether a card will still be there later. The wheel chart estimates that.
+- **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The second scale under the pick positions gives the chance that a card is still there later, and a ring marks the cards with the highest wheel value (see "Wheel value" below).
 
 ## Chance it wheels
 
