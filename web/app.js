@@ -204,7 +204,7 @@ function fillTip(row) {
   if (chosen.measure !== 0) add("Win rate in hand", rate(facts.hand));
   if (chosen.measure !== 1) add("Win rate in deck", rate(facts.deck));
   add("Against average", d.gap);
-  if (alike !== null && hot === d.i) add("Not clearly different", `${alike} other card${alike === 1 ? "" : "s"} on screen`);
+  if (alike !== null && hot === d.i) add("Not clearly different", `${alike} card${alike === 1 ? "" : "s"}`);
   add("Sample", d.sample);
   add("Average pick", d.pick);
 
