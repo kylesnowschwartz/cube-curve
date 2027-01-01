@@ -4,7 +4,7 @@ Reads the files in data/live/ (saved by scripts/fetch-live.sh), and
 data/raw/cards.csv when it is there.
 Writes one file for each choice of dates, such as web/data/last14.json and
 web/data/run.json, and one file for the decks of each colour pair, such as
-web/data/last14-UR.json.
+web/data/decks-UR.json.
 
 The live data gives rates and sample sizes. The page wants counts, so this
 script multiplies each rate by its sample size.
@@ -39,11 +39,13 @@ CURRENT = "LAST_TWO_WEEKS"
 
 # The ten colour pairs. A pair's file counts games only in decks of those two
 # colours; the pick figures in it are the same as in the file for all decks.
+# A pair has a small part of the games, so its file covers all runs: two
+# weeks give ranges wider than the differences between the cards.
 COLOUR_WORDS = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
 PAIRS = ["WU", "WB", "WR", "WG", "UB", "UR", "UG", "BR", "BG", "RG"]
 WINDOWS += [
-    (f"last14-{pair}", f"LAST_TWO_WEEKS-{pair}",
-     f"Last two weeks, {COLOUR_WORDS[pair[0]]}-{COLOUR_WORDS[pair[1]]} decks", 14)
+    (f"decks-{pair}", f"ALL_TIME-{pair}",
+     f"All runs, {COLOUR_WORDS[pair[0]]}-{COLOUR_WORDS[pair[1]]} decks, cards of the current list", None)
     for pair in PAIRS
 ]
 

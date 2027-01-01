@@ -65,7 +65,7 @@ The line between two tiers shows how far to trust the boundary:
 compared with the other cards of the decks that play it. The pick figures do
 not change: they are from all drafts. A colour pair has fewer games, so more
 cards fall under the 200 games and the likely ranges are wider. The deck files
-cover the last two weeks only.
+therefore cover all runs, whatever the Dates choice.
 
 ## Underrated/Overrated
 

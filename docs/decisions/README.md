@@ -38,6 +38,7 @@ rejected, and why. [The method notes](../method.md) and
 | [11](0011-card-pictures.md) | Card pictures load from Scryfall's image server with stored addresses |
 | [12](0012-combined-colour-groups.md) | Colour groups combine, and tiers belong to the view |
 | [13](0013-underrated-overrated.md) | Underrated and overrated cards are read against a local trend line |
+| [14](0014-deck-filter-covers-all-runs.md) | The deck filter covers all runs |
 
 ## Format
 

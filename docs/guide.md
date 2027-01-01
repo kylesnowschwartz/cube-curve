@@ -29,7 +29,7 @@ Three cautions apply to every win rate here.
 - **Selection:** the games come from 17lands users, who are not a random sample of Arena players.
 - **Two rates, two populations:** win rate in hand and win rate in deck count different sets of games. A large difference between them marks a card worth a closer look. It is not by itself evidence of what drawing the card causes.
 
-The "Decks" choice restricts the game results to decks of one colour pair, which compares a card with the other cards of the decks that play it. The cost is sample size: more cards fall under 200 games and the ranges widen. Pick positions still come from all drafts, and the deck data covers the last two weeks only.
+The "Decks" choice restricts the game results to decks of one colour pair, which compares a card with the other cards of the decks that play it. The cost is sample size: more cards fall under 200 games and the ranges widen. Pick positions still come from all drafts. The deck data always covers all runs: in two weeks one colour pair has so few games that the ranges are wider than the differences between the cards.
 
 ## The adjustment for sample size
 

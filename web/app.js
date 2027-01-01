@@ -41,8 +41,8 @@ function choices() {
   // The cards' panels have the same width; a hidden panel has none to measure.
   const panel = views.querySelector(".card:not([hidden])");
   return {
-    // A deck filter has data for the last two weeks only.
-    file: decks ? `last14-${decks}` : filters.elements.window.value,
+    // A deck filter has one file for each colour pair, over all runs.
+    file: decks ? `decks-${decks}` : filters.elements.window.value,
     decks,
     measure: Number(form.get("measure")),
     // The chosen groups as one number: group k adds 2 to the power k; 0 is every card.
@@ -58,7 +58,7 @@ async function draw() {
   hideTip();
   chosen = choices();
   filters.elements.window.disabled = Boolean(chosen.decks);
-  if (chosen.decks) filters.elements.window.value = "last14";
+  if (chosen.decks) filters.elements.window.value = "all";
   for (const plot of Object.values(plots)) plot.style.opacity = "0.5";
   let file;
   try {

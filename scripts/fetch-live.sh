@@ -9,8 +9,8 @@
 #
 # The script makes 15 requests, with a pause between them: the five choices of
 # dates (last week, last two weeks, the latest run, the last two
-# runs, all runs), and the last two weeks inside the decks of each of the ten
-# colour pairs.
+# runs, all runs), and all runs inside the decks of each of the ten colour
+# pairs.
 #
 # Usage: scripts/fetch-live.sh
 set -euo pipefail
@@ -40,7 +40,7 @@ for period in LAST_WEEK LATEST_EVENT LAST_TWO_EVENTS ALL_TIME; do
 done
 for pair in WU WB WR WG UB UR UG BR BG RG; do
   sleep 3
-  fetch LAST_TWO_WEEKS "$pair"
+  fetch ALL_TIME "$pair"
 done
 
 # The public card list gives each card's colour identity (for the dots).
