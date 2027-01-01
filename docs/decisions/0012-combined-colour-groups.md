@@ -30,5 +30,5 @@ together do not include the white-red cards.
 ## Consequences
 
 - A reader must know the Shift-click. A short hint under the colours says it.
-- The Decks choice (one colour pair) is separate: it changes which games are
+- The Decks choice (one colour or one colour pair) is separate: it changes which games are
   counted, and the colour choice changes which cards are shown.

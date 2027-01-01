@@ -12,7 +12,7 @@ builds on the card data under these conditions:
 - Cite 17Lands (capital L) with a link to the Card Data page, clearly visible at the top of the page, with no
   suggestion that 17Lands endorses the page.
 - Show no data of a cube run before its 7th day on Arena (12th day for a normal set).
-- 17lands discourages automated requests to its API without explicit permission. Keep the download to the 15
+- 17lands discourages automated requests to its API without explicit permission. Keep the download to the 20
   requests of the script per run, run it by hand, and get permission (their Discord) before any scheduled download.
 - 17lands can ask anyone to stop.
 

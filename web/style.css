@@ -145,13 +145,13 @@ a { color: inherit; }
   content: ""; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--edge); flex: none;
   background-repeat: no-repeat; background-position: center; background-size: 64%;
 }
-.seg input[value="0"] + span::before { display: none; }
-.seg input[value="0"] + span { padding-left: 11px; }
-.seg input[value="1"] + span::before { background-color: var(--cW); background-image: url(icons/w.svg); }
-.seg input[value="2"] + span::before { background-color: var(--cU); background-image: url(icons/u.svg); }
-.seg input[value="3"] + span::before { background-color: var(--cB); background-image: url(icons/b.svg); }
-.seg input[value="4"] + span::before { background-color: var(--cR); background-image: url(icons/r.svg); }
-.seg input[value="5"] + span::before { background-color: var(--cG); background-image: url(icons/g.svg); }
+.seg input[value="0"] + span::before, .seg input[value=""] + span::before { display: none; }
+.seg input[value="0"] + span, .seg input[value=""] + span { padding-left: 11px; }
+.seg input[value="1"] + span::before, .seg input[value="W"] + span::before { background-color: var(--cW); background-image: url(icons/w.svg); }
+.seg input[value="2"] + span::before, .seg input[value="U"] + span::before { background-color: var(--cU); background-image: url(icons/u.svg); }
+.seg input[value="3"] + span::before, .seg input[value="B"] + span::before { background-color: var(--cB); background-image: url(icons/b.svg); }
+.seg input[value="4"] + span::before, .seg input[value="R"] + span::before { background-color: var(--cR); background-image: url(icons/r.svg); }
+.seg input[value="5"] + span::before, .seg input[value="G"] + span::before { background-color: var(--cG); background-image: url(icons/g.svg); }
 .seg input[value="6"] + span::before { background-color: #d9bf63; background-image: url(icons/multiple.svg); }
 .seg input[value="7"] + span::before { background-color: var(--cC); background-image: url(icons/c.svg); }
 .seg input[value="8"] + span::before { background-color: var(--cC); background-image: url(icons/land.svg); border-radius: 3px; }

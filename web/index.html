@@ -40,9 +40,9 @@
       <div>
         <h3>Cut a deck to size</h3>
         <ol>
-          <li>Set "Decks" to your colour pair and "Cards" to All, so that lands and colourless cards show.</li>
+          <li>Set "Decks" to your colours and "Cards" to All, so that lands and colourless cards show.</li>
           <li>Compare cards that fill the same role. Cut the lower card when its likely range is clearly below the other.</li>
-          <li>A card with too few games in your colour pair is not ranked. Judge it yourself.</li>
+          <li>A card with too few games in decks of your colours is not ranked. Judge it yourself.</li>
         </ol>
       </div>
     </div>
@@ -61,21 +61,18 @@
         <option value="all">All runs</option>
       </select>
     </label>
-    <label><span>Decks <button type="button" class="help" aria-label="About: Decks" data-help="Game figures count only decks of the chosen colour pair. Pick figures are from all drafts.&#10;&#10;A colour pair always covers all runs, because one pair has too few games in a shorter period to separate the cards.">?</button></span>
-      <select name="decks">
-        <option value="">All decks</option>
-        <option value="WU">White-blue</option>
-        <option value="WB">White-black</option>
-        <option value="WR">White-red</option>
-        <option value="WG">White-green</option>
-        <option value="UB">Blue-black</option>
-        <option value="UR">Blue-red</option>
-        <option value="UG">Blue-green</option>
-        <option value="BR">Black-red</option>
-        <option value="BG">Black-green</option>
-        <option value="RG">Red-green</option>
-      </select>
-    </label>
+    <fieldset>
+      <legend><span>Decks <button type="button" class="help" aria-label="About: Decks" data-help="Game figures count only decks of the chosen colours: one colour, or a pair. Pick figures are from all drafts.&#10;&#10;A choice of deck colours always covers all runs, because one kind of deck has too few games in a shorter period to separate the cards.">?</button></span></legend>
+      <div class="seg" id="decks">
+        <label><input type="checkbox" name="deck" value="" checked><span>All</span></label>
+        <label><input type="checkbox" name="deck" value="W"><span>White</span></label>
+        <label><input type="checkbox" name="deck" value="U"><span>Blue</span></label>
+        <label><input type="checkbox" name="deck" value="B"><span>Black</span></label>
+        <label><input type="checkbox" name="deck" value="R"><span>Red</span></label>
+        <label><input type="checkbox" name="deck" value="G"><span>Green</span></label>
+      </div>
+      <p class="seg-hint">One colour, or two for a pair.</p>
+    </fieldset>
     <label>Measure
       <select name="measure">
         <option value="0">Win rate in hand</option>

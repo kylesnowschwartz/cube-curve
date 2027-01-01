@@ -37,11 +37,11 @@ async function useFile(name) {
 
 function choices() {
   const form = new FormData(filters);
-  const decks = form.get("decks");
+  const decks = form.getAll("deck").join("");
   // The cards' panels have the same width; a hidden panel has none to measure.
   const panel = views.querySelector(".card:not([hidden])");
   return {
-    // A deck filter has one file for each colour pair, over all runs.
+    // A deck filter has one file for each colour and each colour pair, over all runs.
     file: decks ? `decks-${decks}` : filters.elements.window.value,
     decks,
     measure: Number(form.get("measure")),
@@ -810,6 +810,20 @@ $("groups").addEventListener("change", (event) => {
   } else {
     chooseGroups([box.value]);
   }
+});
+
+// The deck colours. A press turns a colour on or off. A deck file has one
+// colour or two, so a third colour replaces the one chosen first. "All"
+// stands alone, and is on when no colour is.
+const deckBoxes = [...$("decks").querySelectorAll("input")];
+let deckColours = [];
+// This runs before the form's own "change" listener, which draws the page.
+$("decks").addEventListener("change", (event) => {
+  const colour = event.target.value;
+  if (!colour) deckColours = [];
+  else if (deckColours.includes(colour)) deckColours = deckColours.filter((other) => other !== colour);
+  else deckColours = [...deckColours, colour].slice(-2);
+  for (const box of deckBoxes) box.checked = box.value ? deckColours.includes(box.value) : !deckColours.length;
 });
 
 // A card of another colour group is not on screen: show every group.

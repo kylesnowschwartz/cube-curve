@@ -40,6 +40,7 @@ rejected, and why. [The method notes](../method.md) and
 | [13](0013-underrated-overrated.md) | Underrated and overrated cards are read against a local trend line |
 | [14](0014-deck-filter-covers-all-runs.md) | The deck filter covers all runs |
 | [15](0015-tiers-of-cards-that-are-alike.md) | An automatic tier holds no two clearly different cards |
+| [16](0016-decks-of-one-colour-and-deck-pills.md) | Decks of one colour are included, and deck colours are chosen with pills |
 
 ## Format
 

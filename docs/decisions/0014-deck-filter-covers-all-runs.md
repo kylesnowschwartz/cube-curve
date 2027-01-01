@@ -32,4 +32,5 @@ pair is chosen.
   colour pairs get 3 to 6 tiers.
 - The deck figures include older runs, in which the other cards of the cube
   were partly different.
-- An update still makes 15 requests.
+- An update still made 15 requests. The decks of one colour add five
+  ([record 16](0016-decks-of-one-colour-and-deck-pills.md)).

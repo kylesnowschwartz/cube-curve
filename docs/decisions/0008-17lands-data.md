@@ -18,7 +18,7 @@ The site is public and follows the usage guidelines:
 - It cites 17Lands with a link, at the top of the page, with no suggestion of
   endorsement.
 - It shows no cube run before the run's 7th day.
-- `scripts/fetch-live.sh` makes 15 requests with pauses, and only when a
+- `scripts/fetch-live.sh` makes 20 requests with pauses, and only when a
   person runs it. A scheduled download needs permission from 17Lands first.
 - The repository holds no data files.
 

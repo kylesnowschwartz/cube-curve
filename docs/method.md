@@ -57,9 +57,10 @@ The line between two tiers shows how far to trust the boundary:
 
 ## Decks
 
-"Decks" counts a card's games only in decks of one colour pair, so a card is
-compared with the other cards of the decks that play it. The pick figures do
-not change: they are from all drafts. A colour pair has fewer games, so more
+"Decks" counts a card's games only in decks of one colour or of one colour
+pair, so a card is compared with the other cards of the decks that play it.
+The pick figures do not change: they are from all drafts. One kind of deck
+has fewer games, so more
 cards fall under the 200 games and the likely ranges are wider. The deck files
 therefore cover all runs, whatever the Dates choice.
 

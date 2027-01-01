@@ -40,7 +40,7 @@ The page has one group of choices and five tabs.
 | Table | The figures behind the charts. |
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
-- You choose the dates, the decks (all, or one colour pair), the measure, the
+- You choose the dates, the decks (all, one colour, or a colour pair), the measure, the
   cards' colour and the number of tiers (Auto takes the count from the data). Point at a card and
   the cards that are clearly different from it fade. Shift-click a second colour to see
   two colour groups together.
