@@ -20,6 +20,10 @@ The terms of service (read 2027-01-01) say in general terms that a user will not
 site's content; Kyle chose on 2027-01-01 to publish under the usage guidelines and to ask 17lands with a link. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
 datasets (CC BY 4.0).
 
+**Decisions.** `docs/decisions/` has one short record for each design choice
+(Context, Decision, Rejected, Consequences). A change that makes a new design
+choice, or reverses one, adds a record or marks the old one "Replaced by".
+
 Publishing: the code is public at https://github.com/kylesnowschwartz/cube-curve and the page is live at
 https://cube-curve.netlify.app/. After a change to the page, run `just test`, commit, push `main`, then run
 `just deploy`: the Netlify site is not connected to GitHub, so a push alone does not change it. `just deploy`
