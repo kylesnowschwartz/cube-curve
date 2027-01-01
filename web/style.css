@@ -144,18 +144,23 @@ a { color: inherit; }
 .stat .v { font-size: 22px; font-weight: 600; }
 .stat .d { color: var(--ink-2); font-size: 12px; }
 
-/* The views: tabs on the top edge of one panel. */
+/* The views: folder tabs on a tinted strip at the top of one panel. The open
+   tab has the panel's colour, so it reads as joined to the chart below. */
 .views { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 0 16px; border-bottom: 1px solid var(--grid); }
-.tabs { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; white-space: nowrap; }
-.tabs button {
-  font: inherit; color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent;
-  margin-bottom: -1px; padding: 0 12px; line-height: 44px; cursor: pointer;
+.viewbar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 14px; padding: 8px 12px 0;
+  background: var(--wash); border-bottom: 1px solid var(--axis); border-radius: 9px 9px 0 0;
 }
-.tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; white-space: nowrap; margin-bottom: -1px; }
+.tabs button {
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--ink-2); background: none; cursor: pointer;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 0 16px; line-height: 40px;
+}
+.tabs button:hover { color: var(--ink); background: var(--wash); }
+.tabs button[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--axis); }
 .tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .find { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; margin-left: auto; padding: 5px 0; }
+.viewbar .find, .viewbar .find-note { align-self: center; margin-bottom: 8px; }
 .find input {
   font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); width: 220px;
   border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; height: 34px;

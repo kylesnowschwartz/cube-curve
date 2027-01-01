@@ -25,8 +25,9 @@ datasets (CC BY 4.0).
 Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
 
 - One look for one job. A choice that changes the data has a border and a
-  fill, and it is in the "Showing" zone. A view tab is an underlined word on
-  the top edge of the views panel. A figure has no box.
+  fill, and it is in the "Showing" zone. A view tab is a folder tab on a tinted
+  strip at the top of the views panel, and the open tab has the panel's colour (2027-01-01: the underlined words
+  did not stand out as tabs). A figure has no box.
 - The page has three zones: "Showing", "At a glance" and the views. Below
   1,400 px the zones are in one column. From 1,400 px, "Showing" is a column
   on the left.
