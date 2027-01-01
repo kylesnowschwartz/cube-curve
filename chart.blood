@@ -822,9 +822,21 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
         path.push(",")
         num(mut path, sy.at(trend[k]), 1)
     }
+    // A tint on each side of the line: above it a card does better than
+    // cards taken at the same pick, below it worse.
+    let corners = ""
+    num(mut corners, right, 1)
+    let near = ""
+    num(mut near, left, 1)
+    let high = ""
+    num(mut high, top - 12.0, 1)
+    let low = ""
+    num(mut low, bottom, 1)
+    s.push("<path class=\"side under\" d=\"${path}L$corners,${high}L$near,${high}Z\"/>")
+    s.push("<path class=\"side over\" d=\"${path}L$corners,${low}L$near,${low}Z\"/>")
     s.push("<path class=\"curve\" d=\"$path\"/>")
-    text(mut s, "note end", right, top + 4.0, "above the line: better than expected")
-    text(mut s, "note", left + 8.0, bottom - 8.0, "below the line: worse than expected")
+    text(mut s, "side-name end", right - 8.0, top + 4.0, "Underrated: better than cards taken at the same pick")
+    text(mut s, "side-name", left + 8.0, bottom - 8.0, "Overrated: worse than cards taken at the same pick")
 
     let r: f64 = if n <= 120 { 5.5 } else if n <= 260 { 4.5 } else { 3.5 }
     for k in 0..n {
@@ -834,9 +846,13 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     // Names for the cards furthest above and furthest below the line.
     let named: Vec<bool> = Vec.filled(n, false)
     let boxes: Vec<f64> = []
-    let each_side = std.num.min(4, n / 4)
+    let each_side = std.num.min(5, n / 4)
     for side in 0..2 {
-        for pass in 0..each_side {
+        // A name that would cover another name is left out, and the next
+        // card from the line gets the place.
+        let placed: u64 = 0
+        for pass in 0..each_side * 3 {
+            if placed >= each_side { break }
             let found = n
             for k in 0..n {
                 if named[k] { continue }
@@ -864,6 +880,7 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
             boxes.push(from)
             boxes.push(ly)
             boxes.push(wide)
+            placed = placed + 1
             text(mut s, if fits_right { "name" } else { "name end" }, if fits_right { from } else { from + wide }, ly, escaped(name))
         }
     }

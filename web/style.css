@@ -18,6 +18,11 @@
   --cG: #1f9a55;
   --cC: #b3aea6;
   --edge: rgba(0, 0, 0, 0.5);
+  /* The two sides of the line in the Underrated/Overrated chart. */
+  --under: rgba(14, 140, 150, 0.10);
+  --over: rgba(214, 130, 0, 0.12);
+  --under-ink: #0b6f78;
+  --over-ink: #9a5b00;
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -39,6 +44,10 @@
     --cG: #2fae66;
     --cC: #8e8a85;
     --edge: rgba(255, 255, 255, 0.55);
+  --under: rgba(60, 200, 210, 0.11);
+  --over: rgba(240, 160, 40, 0.11);
+  --under-ink: #6fd3dc;
+  --over-ink: #f0b35a;
   }
 }
 /* The sun and moon button sets data-theme on the page, which wins over the
@@ -63,6 +72,11 @@ html[data-theme="light"] .viz-root {
   --cG: #1f9a55;
   --cC: #b3aea6;
   --edge: rgba(0, 0, 0, 0.5);
+  /* The two sides of the line in the Underrated/Overrated chart. */
+  --under: rgba(14, 140, 150, 0.10);
+  --over: rgba(214, 130, 0, 0.12);
+  --under-ink: #0b6f78;
+  --over-ink: #9a5b00;
 }
 html[data-theme="dark"] .viz-root {
   color-scheme: dark;
@@ -83,6 +97,10 @@ html[data-theme="dark"] .viz-root {
   --cG: #2fae66;
   --cC: #8e8a85;
   --edge: rgba(255, 255, 255, 0.55);
+  --under: rgba(60, 200, 210, 0.11);
+  --over: rgba(240, 160, 40, 0.11);
+  --under-ink: #6fd3dc;
+  --over-ink: #f0b35a;
 }
 
 * { box-sizing: border-box; }
@@ -417,3 +435,12 @@ tbody tr.unranked td { color: var(--ink-2); }
 
 /* On a narrow window the guide link goes below the title, clear of the sun and moon button. */
 @media (max-width: 540px) { .guide-link { position: static; display: inline-block; margin: 0 0 6px; } }
+
+/* The Underrated/Overrated chart: a tint on each side of the line. */
+svg .side { stroke: none; }
+svg .side.under { fill: var(--under); }
+svg .side.over { fill: var(--over); }
+svg text.side-name { font-size: 12px; font-weight: 600; }
+svg text.side-name.end { text-anchor: end; }
+svg text.side-name:not(.end) { fill: var(--over-ink); }
+svg text.side-name.end { fill: var(--under-ink); }

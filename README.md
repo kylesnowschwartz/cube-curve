@@ -36,7 +36,7 @@ The page has one group of choices and five tabs.
 |---|---|
 | Spread | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
 | Rank | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
-| Picks against results | How early drafters take each card against how it does. Cards far from the line are taken too late or too early. |
+| Underrated/Overrated | How early drafters take each card against how it does. A card in the upper tint does better than cards taken at the same pick (underrated); a card in the lower tint does worse (overrated). |
 | Table | The figures behind the charts. |
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 

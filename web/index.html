@@ -123,7 +123,7 @@
       <div class="tabs" role="tablist" aria-label="Views">
         <button type="button" role="tab" id="tab-spread" aria-controls="panel-spread" aria-selected="true">Spread</button>
         <button type="button" role="tab" id="tab-rank" aria-controls="panel-rank" aria-selected="false" tabindex="-1">Rank</button>
-        <button type="button" role="tab" id="tab-picks" aria-controls="panel-picks" aria-selected="false" tabindex="-1">Picks against results</button>
+        <button type="button" role="tab" id="tab-picks" aria-controls="panel-picks" aria-selected="false" tabindex="-1">Underrated/Overrated</button>
         <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" tabindex="-1">Table</button>
         <button type="button" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">Compare</button>
       </div>
@@ -179,12 +179,12 @@
     <section class="card" id="panel-picks" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <p class="legend">
         <span><i class="key curve"></i>typical result at that pick, from every card of the cube</span>
-        <button type="button" class="enlarge" data-part="picks" aria-label="Zoom in on the Picks against results chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
+        <button type="button" class="enlarge" data-part="picks" aria-label="Zoom in on the Underrated/Overrated chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
         <p>Each card by how early drafters take it and how it then does. Cards far above the line do better than their pick position suggests. Cards far below it are taken earlier than their results support. The cards furthest from the line have their names.</p>
-        <p><a href="guide.html#picks-against-results">More in the guide</a></p>
+        <p><a href="guide.html#underrated-overrated">More in the guide</a></p>
       </details>
       <div id="picks" class="plot"></div>
     </section>

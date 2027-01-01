@@ -116,7 +116,7 @@ What to read:
 
 [Figure 3: twelve cards in three groups. Cuts after every fourth card split the middle group. Natural breaks cut where the cards separate.]
 
-## Picks against results
+## Underrated/Overrated
 
 Each card is placed by its average pick position (across) and by the chosen measure (up). When the measure is the pick position itself, the vertical axis is the win rate in hand. A card needs 50 picks and 200 games to appear.
 
@@ -128,6 +128,7 @@ and take the fitted value at x. Here s is the standard deviation of the K averag
 
 What to read:
 
+- **The two tints** mark the sides of the line: "Underrated" above it and "Overrated" below it. The chart names the five cards furthest from the line on each side.
 - **A card above the line** has a better result than the cards that go at the same point of the draft. Drafters may undervalue it.
 - **A card below the line** has a worse result than its pick position predicts. Drafters may overvalue it, or the card is strong only in the right deck, and its mean includes the drafters who took it and could not use it.
 - **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The chart also cannot say whether a card will still be there later. The wheel chart estimates that.

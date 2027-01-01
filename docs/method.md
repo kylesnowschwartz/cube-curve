@@ -55,7 +55,7 @@ not change: they are from all drafts. A colour pair has fewer games, so more
 cards fall under the 200 games and the likely ranges are wider. The deck files
 cover the last two weeks only.
 
-## Picks against results
+## Underrated/Overrated
 
 Each card is placed by its average pick position (across) and by the chosen
 measure (up). When the measure is the pick position itself, the chart uses
@@ -67,7 +67,8 @@ the win rate with the card in hand.
 - A card far above the line does better than the cards that drafters take at
   the same point: drafters take it too late. A card far below the line is
   taken too early for its results.
-- The chart names the cards furthest from the line on each side.
+- A tint marks each side of the line, "Underrated" above and "Overrated"
+  below, and the chart names the five cards furthest from the line on each side.
 
 ## The chance to wheel
 
