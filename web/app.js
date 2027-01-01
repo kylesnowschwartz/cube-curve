@@ -824,6 +824,9 @@ $("decks").addEventListener("change", (event) => {
   else if (deckColours.includes(colour)) deckColours = deckColours.filter((other) => other !== colour);
   else deckColours = [...deckColours, colour].slice(-2);
   for (const box of deckBoxes) box.checked = box.value ? deckColours.includes(box.value) : !deckColours.length;
+  // A deck plays cards of every group, and the group chosen before can have
+  // no card with enough games in these decks: show all the cards.
+  if (deckColours.length) chooseGroups(["0"]);
 });
 
 // A card of another colour group is not on screen: show every group.

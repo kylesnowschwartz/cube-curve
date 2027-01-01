@@ -19,6 +19,10 @@ turns a colour on or off. One colour shows the decks of that colour, and two
 colours show the pair. A third colour replaces the colour that was chosen
 first. "All" is on when no colour is.
 
+A choice of deck colours also sets Cards to All. A deck plays cards of every
+group, and the group that was chosen before can have no card with enough
+games in those decks.
+
 ## Rejected
 
 - **Fifteen pills, one for each kind of deck.** They fill two rows, and a
