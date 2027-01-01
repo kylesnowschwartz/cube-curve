@@ -2,8 +2,7 @@
 
 A web page that shows how the cards of the Magic: The Gathering Arena Powered
 Cube compare, as curves instead of a ranked list. A ranked list hides the size
-of each step between cards; this page shows it. Point at any card to see its
-picture and how likely it is to wheel.
+of each step between cards, which cube-curve seeks to show. 
 
 ![The spread of the red cards, with the hover card of the card that the search found](docs/page.png)
 
@@ -16,7 +15,7 @@ picture and how likely it is to wheel.
 | Python 3 | counts the data, serves the page | installed with macOS developer tools |
 | `just` | runs the commands below | `brew install just` |
 
-## Run it
+## Running Dev
 
 ```sh
 just fetch   # download the current cube's card data from 17lands: about a minute
@@ -28,7 +27,7 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 The page is live at <https://cube-curve.netlify.app/>. `just deploy` builds the
 page and publishes `web/`, with the data that `just fetch` last downloaded.
 
-## What the page shows
+## The visualizations
 
 The page has one group of choices and five tabs.
 
