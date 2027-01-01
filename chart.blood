@@ -1092,7 +1092,7 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let m = o.measure
     let shows_adjusted = m.is_share() && o.adjusted
     let s = "<thead><tr><th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"rank\" title=\"Sort by rank\">Rank</button></th><th>Card</th>"
-    heading(mut s, "", "Tier", "Cards in one tier are not clearly different from each other. The Tiers choice sets how the page makes the tiers.")
+    heading(mut s, "", "Tier", "A group of cards with similar values. With Tiers on Auto, no two cards of one tier are clearly different. With a number, the page cuts the cards into that many tiers.")
     if shows_adjusted {
         heading(mut s, "n", "Adjusted", "The measured rate, moved toward the average of all cards in the cube. A card with few games moves far, because a rate from few games is mostly chance. A card with many games hardly moves.&#10;&#10;The page ranks by this figure. Untick &quot;Adjust for sample size&quot; to rank by the measured rate.")
         heading(mut s, "n", "Measured", "The rate as the data has it, with no adjustment.")
