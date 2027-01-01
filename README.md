@@ -64,6 +64,16 @@ The page has one group of choices and five tabs.
 - [docs/method.md](docs/method.md) explains the adjustment for sample size,
   the tiers, the wheel estimate and the curves.
 
+## Decisions
+
+[docs/decisions](docs/decisions/README.md) has one short record for each
+design choice: what we chose, what we rejected, and why.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The licence does not cover the
+17Lands data, the card pictures or the mana symbols.
+
 ## Limits
 
 - `just fetch` reads the card data of the [17lands](https://www.17lands.com)

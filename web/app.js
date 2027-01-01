@@ -169,6 +169,12 @@ function fillTip(row) {
   add("Colour", d.colour);
   add("Rank", d.rank ? `${d.rank}, tier ${d.tier}` : "");
   add("Likely range", d.range);
+  // The two win rates side by side: a card that wins far more often in hand
+  // than in the deck is strong when drawn, in decks that are otherwise weaker.
+  const facts = factsOf(d.name);
+  const rate = (fact) => (has(fact) ? `${(fact.value * 100).toFixed(1)}%` : "");
+  if (chosen.measure !== 0) add("Win rate in hand", rate(facts.hand));
+  if (chosen.measure !== 1) add("Win rate in deck", rate(facts.deck));
   add("Against average", d.gap);
   add("Sample", d.sample);
   add("Average pick", d.pick);

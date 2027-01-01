@@ -1,0 +1,47 @@
+# Decisions
+
+One record for each design choice of Cube curve: what we chose, what we
+rejected, and why. [The method notes](../method.md) and
+[the guide](../guide.md) explain how each method works.
+
+## Terms
+
+- **Cube curve** is a web page of charts that show how each card of the
+  Powered Cube performs. "We" is the people who build it, and "the reader" is
+  a person who uses the page.
+- **The Powered Cube** is a fixed list of about 540 Magic: The Gathering
+  cards that players draft on Magic Arena. It is open for a few weeks at a
+  time, and each such period is a **run**.
+- **[17Lands](https://www.17lands.com)** is a site that collects draft and
+  game records from players and publishes statistics for each card. It is the
+  source of the data.
+- **The rates** of a card are its win rate in hand (the share of games won
+  when the card was in the player's hand at some point), its win rate in deck
+  and its main deck rate. The page also shows the **average pick position**,
+  which is how early drafters take the card.
+- **Points** are percentage points.
+- **The cards on screen** are the cards of the colour groups that the reader
+  chose.
+
+| Record | Choice |
+|---|---|
+| [1](0001-blood-and-webassembly.md) | The statistics and the charts are written in Blood and run as WebAssembly |
+| [2](0002-adjust-rates-for-sample-size.md) | Rates are adjusted for sample size by default |
+| [3](0003-least-sample.md) | A card needs 200 games or 50 picks to be ranked, and unranked cards stay listed |
+| [4](0004-natural-breaks-tiers.md) | Tiers are cut with Jenks natural breaks |
+| [5](0005-clear-and-soft-boundaries.md) | Each tier boundary is marked clear or soft |
+| [6](0006-automatic-tier-count.md) | The data chooses the number of tiers by default |
+| [7](0007-wheel-estimate.md) | The chance to wheel is an estimate from the average pick position |
+| [8](0008-17lands-data.md) | The site publishes 17Lands card data under the 17Lands usage guidelines |
+| [9](0009-deploy-by-hand.md) | The site is deployed by hand from a local build |
+| [10](0010-page-layout.md) | The page has three zones, folder tabs and hidden explanations |
+| [11](0011-card-pictures.md) | Card pictures load from Scryfall's image server with stored addresses |
+| [12](0012-combined-colour-groups.md) | Colour groups combine, and tiers belong to the view |
+| [13](0013-underrated-overrated.md) | Underrated and overrated cards are read against a local trend line |
+
+## Format
+
+Each record has four parts: **Context** (the problem), **Decision** (what the
+project does), **Rejected** (the other options and why they lost) and
+**Consequences** (what follows, costs included). A replaced record stays in
+the folder with the status "Replaced by" and a link to the new record.
