@@ -117,13 +117,7 @@ The cards are in rank order from left to right, and the height is the value. The
 
 ## Tiers
 
-We cut tiers with Jenks natural breaks. With the cards on screen sorted by their plotted value xᵢ, we choose the cuts for k tiers that minimise
-
-    Σ over tiers  Σ over cards in the tier  (xᵢ − mean of the tier)²
-
-This is the one-dimensional k-means objective over runs of neighbouring cards. We solve it exactly by dynamic programming, so the result does not depend on a starting point. We prefer it to cuts at fixed ranks and to letter grades at fixed distances from the mean, because both of those place boundaries without regard to where the cards separate, and can split a group of near-equal cards.
-
-The method needs a count k, and it has a fault for a drafter. It makes the total squared distance small, so it cuts finely in the middle, where the cards are many, and leaves the thin ends as wide tiers. With black-green decks and four tiers, tier 1 ran from 60.3% to 55.1%, and 66 of its 171 pairs of cards were clearly different by the test below. We therefore use natural breaks only when you set a number. The default, Auto, uses a different rule.
+The Tiers choice has two rules. Auto, the default, takes the count from the data. A number from 2 to 7 gives that many tiers with Jenks natural breaks.
 
 **Auto: no two cards of a tier are clearly different.** We start a tier at the best card and add the next card while it is inside the 90% margin of every card already in the tier:
 
@@ -136,6 +130,14 @@ The rule has costs that you should know.
 - **Most boundaries are soft.** "Not clearly different" does not chain: A can be close to B, and B to C, while A and C differ. A boundary must fall somewhere in such a chain, between two cards that the data cannot separate.
 - **Boundaries move.** A card near a boundary can change tier with the next data update.
 - **A tier is a promise about its own cards only.** It says that the first and the last card of the tier are not clearly different. It does not say that a card is clearly better than the card below the line.
+
+**A number from 2 to 7: Jenks natural breaks.** With the cards on screen sorted by their plotted value xᵢ, we choose the cuts for k tiers that minimise
+
+    Σ over tiers  Σ over cards in the tier  (xᵢ − mean of the tier)²
+
+This is the one-dimensional k-means objective over runs of neighbouring cards. We solve it exactly by dynamic programming, so the result does not depend on a starting point. We prefer it to cuts at fixed ranks and to letter grades at fixed distances from the mean, because both of those place boundaries without regard to where the cards separate, and can split a group of near-equal cards.
+
+The method needs a count k, and it has a fault for a drafter. It makes the total squared distance small, so it cuts finely in the middle, where the cards are many, and leaves the thin ends as wide tiers. With black-green decks and four tiers, tier 1 ran from 60.3% to 55.1%, and 66 of its 171 pairs of cards were clearly different by the test below. That is why Auto is the default, and natural breaks serve only when you want a fixed count, for example the same count in two views.
 
 We also test each boundary. For the two cards a and b beside it,
 
