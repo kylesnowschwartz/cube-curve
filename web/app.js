@@ -79,6 +79,9 @@ async function draw() {
   plots.rank.innerHTML = charts.render(chosen, PARTS.rank);
   plots.picks.innerHTML = charts.render(chosen, PARTS.picks);
   $("table").innerHTML = charts.render(chosen, PARTS.table);
+  // The Auto choice shows the count that the data gave.
+  const fitted = Math.max(0, ...Array.from($("table").querySelectorAll("tr[data-tier]"), (row) => Number(row.dataset.tier)));
+  filters.elements.tiers.options[0].textContent = chosen.tiers === 0 && fitted ? `Auto (${fitted})` : "Auto";
 
   const isShare = chosen.measure !== 3;
   filters.elements.adjusted.disabled = !isShare;

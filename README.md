@@ -41,7 +41,7 @@ The page has one group of choices and five tabs.
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
 - You choose the dates, the decks (all, or one colour pair), the measure, the
-  cards' colour and the number of tiers. Shift-click a second colour to see
+  cards' colour and the number of tiers (Auto takes the count from the data). Shift-click a second colour to see
   two colour groups together.
 - Dates: last week, last two weeks, the whole latest run, the last two runs, or
   all runs. A longer choice has more games for each card, and it mixes in

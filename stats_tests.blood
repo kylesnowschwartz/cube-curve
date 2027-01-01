@@ -41,6 +41,15 @@ test "natural breaks finds the gaps" {
     assert starts[2] == 5
 }
 
+test "fit is the share of the differences that the runs explain" {
+    let xs: Vec<f64> = [1.0, 1.0, 5.0, 5.0]
+    assert near(fit(xs, natural_breaks(xs, 1)), 0.0, 0.0001)
+    assert near(fit(xs, natural_breaks(xs, 2)), 1.0, 0.0001)
+    let ys: Vec<f64> = [1.0, 2.0, 8.0, 9.0]
+    // Inside the two runs: 0.5 + 0.5. In all: 50.
+    assert near(fit(ys, natural_breaks(ys, 2)), 0.98, 0.0001)
+}
+
 test "natural breaks with more groups than values gives one value each" {
     let xs: Vec<f64> = [1.0, 2.0]
     let starts = natural_breaks(xs, 5)

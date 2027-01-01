@@ -102,7 +102,15 @@ We cut tiers with Jenks natural breaks. With the cards on screen sorted by their
 
 This is the one-dimensional k-means objective over runs of neighbouring cards. We solve it exactly by dynamic programming, so the result does not depend on a starting point. We prefer it to cuts at fixed ranks and to letter grades at fixed distances from the mean, because both of those place boundaries without regard to where the cards separate, and can split a group of near-equal cards.
 
-The method has a cost: it always returns k tiers, also when the cards do not separate into k groups. We therefore test each boundary. For the two cards a and b beside it,
+The method needs a count k, and it always returns k tiers, also when the cards do not separate into k groups. The page therefore chooses k from the data unless you set a number (the Auto choice), in three steps:
+
+1. **Cards that stand apart.** Among the three cards at each end, a gap to the next card makes a tier boundary when it passes the clear-break test below and is also wider than the standard deviation of the values on screen. Orcish Bowmasters among the black cards is such a card. Without this step, a lone card at the top stays in a tier with the group below it until k is large.
+2. **Fewest tiers that fit.** For the other cards we raise k from 1 and stop at the first k whose tiers explain 90% of the squared differences between the cards (the goodness of variance fit, 1 − the sum above ÷ the same sum for one tier).
+3. **No tier narrower than the uncertainty.** We stop earlier when the average width of a tier would fall below the width of a typical card's 90% range (2 × 1.645 × the mean standard error). A week of games therefore gives fewer tiers than all runs together.
+
+The count stays between 1 and 7. The 90% figure and the width limit are our choices; they give 2 to 6 tiers on the current data.
+
+We also test each boundary. For the two cards a and b beside it,
 
     clear break  when  |xa − xb| > 1.645 √(sa² + sb²)
 
@@ -111,7 +119,8 @@ where x is the plotted value and s is its standard error under the model. A soli
 What to read:
 
 - **Most boundaries in the middle of a colour are soft.** Treat the tiers there as a guide to groups, and read the distance on the axis.
-- **Change the number of tiers.** The data does not say that five is correct. A boundary that stays in place from 4 to 6 tiers depends less on our choice.
+- **Change the number of tiers.** Auto is one reasonable count and the data does not say that it is the only one. A boundary that stays in place when you set 4, 5 and 6 tiers depends less on our choice.
+- **The count changes with the view.** Auto can give red three tiers and blue five. Set a number when you want the same count in two views.
 - **Tiers belong to the view.** Tier 1 of red and tier 1 of all cards are different groups.
 
 [Figure 3: twelve cards in three groups. Cuts after every fourth card split the middle group. Natural breaks cut where the cards separate.]

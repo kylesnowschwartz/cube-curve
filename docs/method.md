@@ -38,6 +38,18 @@ tier are as close together as possible (the Jenks natural breaks method). A
 tier boundary therefore sits at a gap in the data, not at a fixed rank or a
 fixed win rate. The strip along the top of each chart names the tiers.
 
+The Tiers choice starts at Auto, which takes the count from the cards on
+screen:
+
+1. A card that stands clearly apart at the top or the bottom gets a tier of
+   its own. The page examines three cards at each end. The gap to the next
+   card must be a clear step (see below) and wider than the card spread.
+2. The other cards get the fewest tiers that explain 90% of their differences.
+3. A tier is on average at least as wide as a typical card's likely range.
+   Few games give few tiers.
+
+Auto gives 1 to 7 tiers. A number from 2 to 7 keeps the count fixed.
+
 The line between two tiers shows how far to trust the boundary:
 
 - A solid line is a clear step. The gap between the two cards beside the

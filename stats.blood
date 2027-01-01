@@ -128,6 +128,28 @@ pub fn natural_breaks(sorted: [f64], groups: u64) -> Vec<u64> requires groups >=
     starts
 }
 
+/// The share of the differences in `sorted` that the runs starting at `starts`
+/// explain (goodness of variance fit): 0 for one run, 1 when every run holds
+/// equal values.
+pub fn fit(sorted: [f64], starts: [u64]) -> f64 {
+    let n = sorted.len()
+    if n == 0 { return 1.0 }
+    let sum: Vec<f64> = Vec.filled(n + 1, 0.0f64)
+    let squares: Vec<f64> = Vec.filled(n + 1, 0.0f64)
+    for i in 0..n {
+        sum[i + 1] = sum[i] + sorted[i]
+        squares[i + 1] = squares[i] + sorted[i] * sorted[i]
+    }
+    let all = run_cost(sum, squares, 0, n - 1)
+    if all <= 0.0 { return 1.0 }
+    let inside: f64 = 0.0
+    for g in 0..starts.len() {
+        let to = if g + 1 < starts.len() { starts[g + 1] } else { n }
+        inside = inside + run_cost(sum, squares, starts[g], to - 1)
+    }
+    1.0 - inside / all
+}
+
 /// Total squared distance of items `from..=to` from their own mean.
 priv fn run_cost(sum: [f64], squares: [f64], from: u64, to: u64) -> f64 {
     let count = (to + 1 - from).to_f64()

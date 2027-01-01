@@ -38,6 +38,27 @@ test "tiers follow the gaps" {
     assert v.marks[4].tier == 2
 }
 
+test "the automatic count gives a card that stands apart its own tier" {
+    let text = r#"{"label":"Test","start":"2025-11-06","end":"2025-11-19","games":9000,"cards":[
+        {"name":"Apart","group":"R","types":"Creature","hand_games":4000,"hand_wins":3000,"picks":900,"pick_total":1800},
+        {"name":"A","group":"R","types":"Instant","hand_games":4000,"hand_wins":2240,"picks":900,"pick_total":2700},
+        {"name":"B","group":"R","types":"Instant","hand_games":4000,"hand_wins":2220,"picks":900,"pick_total":2700},
+        {"name":"C","group":"R","types":"Instant","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":2700},
+        {"name":"D","group":"R","types":"Instant","hand_games":4000,"hand_wins":2180,"picks":900,"pick_total":2700},
+        {"name":"E","group":"R","types":"Instant","hand_games":4000,"hand_wins":2160,"picks":900,"pick_total":2700}
+    ]}"#
+    let snap = cubecurve.cards.parse(text) catch { std.json.Bad { .. } => cubecurve.cards.Snapshot {} }
+    // The five other cards are closer together than their likely ranges, so
+    // they stay one tier.
+    let v = build(snap, Options { measure: .HandWinRate, group: 16, tiers: AUTO_TIERS })
+    assert v.tier_starts.len() == 2
+    assert v.tier_starts[1] == 1
+    assert v.firm[1]
+    // A count chosen by hand does not change.
+    let five = build(snap, Options { measure: .HandWinRate, group: 16, tiers: 5 })
+    assert five.tier_starts.len() == 5
+}
+
 test "an adjusted value sits between the measured value and the average" {
     let v = build(sample(), red(.HandWinRate))
     let top = v.marks[0]
