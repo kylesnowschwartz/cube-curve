@@ -483,16 +483,31 @@ function keepCompared() {
   $("tab-compare").textContent = compared.length ? `Compare (${compared.length})` : "Compare";
 }
 
+// A message at the bottom of the window for a few seconds.
+let toastTimer = 0;
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2600);
+}
+
 function addCompared(name) {
   const note = $("compare-note");
+  let said;
   if (compared.includes(name)) {
     note.textContent = `${name} is already in`;
+    said = `${name} is already in Compare`;
   } else if (compared.length >= MOST_COMPARED) {
     note.textContent = `Four cards at most. Remove one first.`;
+    said = "Compare holds four cards at most. Remove one first.";
   } else {
     compared.push(name);
     note.textContent = "";
+    said = `${name} added to Compare (${compared.length} of ${MOST_COMPARED})`;
   }
+  // The Compare tab shows the result itself; on another tab nothing else does.
+  if ($("panel-compare").hidden) toast(said);
   getSelection()?.removeAllRanges();
   keepCompared();
   drawCompare();
