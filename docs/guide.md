@@ -147,6 +147,7 @@ What to read:
 
 - **Most boundaries in the middle of a colour are soft.** Treat the tiers there as a guide to groups, and read the distance on the axis.
 - **The count changes with the view.** Auto gives more tiers when the cards have more games, because more pairs are then clearly different. Set a number when you want the same count in two views.
+- **Point at a card for the exact answer.** The cards that fade are clearly different from it by the same test. The cards that stay bright are not, whatever their tier. The hover card gives their number.
 - **A solid line is the strong statement.** Across a solid line, the two cards beside it are clearly different. Across a dotted line, only cards further apart are.
 - **Tiers belong to the view.** Tier 1 of red and tier 1 of all cards are different groups.
 

@@ -1076,6 +1076,12 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         s.push("<tr data-i=\"${mark.card}\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")
         s.push(" data-rank=\"${i + 1}\" data-tier=\"${mark.tier + 1}\" data-colour=\"${cubecurve.cards.colour_words(c.colors)}\" data-value=\"$value\"")
         s.push(" data-range=\"$range\" data-gap=\"$gap\" data-sample=\"$sample ${m.sample_noun()}\"")
+        // The plain numbers, so the page can test two cards against each other.
+        s.push(" data-at=\"")
+        num(mut s, mark.value, 5)
+        s.push("\" data-doubt=\"")
+        num(mut s, mark.doubt, 5)
+        s.push("\"")
         if has_picks(c) {
             s.push(" data-pick=\"")
             num(mut s, average_pick(c), 2)

@@ -140,11 +140,39 @@ function raise(el) {
   if (el instanceof SVGGElement) el.parentNode.insertBefore(el, el.parentNode.querySelector(".hit"));
 }
 
+// The cards on screen that are clearly different from card `id` by the
+// 9-in-10 test: the gap is larger than 1.645 standard errors of the gap.
+const NINE_IN_TEN = 1.645;
+let alike = null; // how many other cards are inside the margin of the hot card
+function apartFrom(id) {
+  const own = rowOf(id)?.dataset;
+  const apart = new Set();
+  if (!own?.at) return { apart, alike: null };
+  let inside = 0;
+  for (const row of $("table").querySelectorAll("tr[data-at]")) {
+    const d = row.dataset;
+    if (d.i === id) continue;
+    const margin = NINE_IN_TEN * Math.hypot(Number(own.doubt), Number(d.doubt));
+    if (Math.abs(Number(own.at) - Number(d.at)) > margin) apart.add(d.i);
+    else inside += 1;
+  }
+  return { apart, alike: inside };
+}
+
 function setHot(id) {
   if (hot === id) return;
   for (const el of document.querySelectorAll(".hot")) el.classList.remove("hot");
+  for (const el of document.querySelectorAll(".apart")) el.classList.remove("apart");
   hot = id;
+  alike = null;
   if (id === null) return;
+  // Fade the cards that are clearly different from this one. The cards that
+  // stay bright are the ones the data does not separate from it.
+  const found = apartFrom(id);
+  alike = found.alike;
+  for (const el of document.querySelectorAll("svg .dot[data-i]")) {
+    if (found.apart.has(el.dataset.i)) el.classList.add("apart");
+  }
   for (const el of document.querySelectorAll(`[data-i="${CSS.escape(id)}"]:not(.hit)`)) {
     el.classList.add("hot");
     raise(el);
@@ -176,6 +204,7 @@ function fillTip(row) {
   if (chosen.measure !== 0) add("Win rate in hand", rate(facts.hand));
   if (chosen.measure !== 1) add("Win rate in deck", rate(facts.deck));
   add("Against average", d.gap);
+  if (alike !== null && hot === d.i) add("Not clearly different", `${alike} other card${alike === 1 ? "" : "s"} on screen`);
   add("Sample", d.sample);
   add("Average pick", d.pick);
 

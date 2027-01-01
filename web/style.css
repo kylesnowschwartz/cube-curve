@@ -235,6 +235,7 @@ svg .range { stroke: var(--ink-2); stroke-width: 1; opacity: 0.45; }
 svg .hit { fill: transparent; stroke: none; cursor: pointer; }
 .cW { fill: var(--cW); } .cU { fill: var(--cU); } .cB { fill: var(--cB); }
 .cR { fill: var(--cR); } .cG { fill: var(--cG); } .cC { fill: var(--cC); }
+svg .dot.apart { opacity: 0.2; }
 svg .dot.hot .edge, svg .dot.found .edge { stroke: var(--hot); stroke-width: 2.5; }
 .finding svg .dot:not(.found):not(.hot), .finding svg .range { opacity: 0.18; }
 .finding svg text.name { opacity: 0.25; }
