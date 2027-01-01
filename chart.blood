@@ -120,7 +120,7 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
     for mark in marks { values.push(mark.value) }
     let between = cubecurve.stats.spread(values)
     let tier_starts = if o.tiers == AUTO_TIERS {
-        fitted_tiers(marks, values, between)
+        fitted_tiers(marks)
     } else {
         cubecurve.stats.natural_breaks(values, std.num.clamp(o.tiers, 1, MOST_TIERS))
     }
@@ -162,82 +162,61 @@ pub const MOST_TIERS: u64 = 7
 /// The tier count that asks the page to choose the count from the data.
 pub const AUTO_TIERS: u64 = 0
 
-/// How many cards from each end the page examines for a card that stands apart.
-priv const ENDS_EXAMINED: u64 = 3
+/// The most tiers the automatic count gives.
+pub const MOST_FITTED_TIERS: u64 = 10
 
-/// The share of the differences between cards that the tiers must explain
-/// before the page stops adding tiers.
-priv const ENOUGH_FIT: f64 = 0.9
+/// True when the gap between two cards is larger than `margin` times the
+/// doubt about them. A margin of `NINE_IN_TEN` is the page's 9-in-10 test.
+priv fn differ(a: Mark, b: Mark, margin: f64) -> bool {
+    std.f64.abs(a.value - b.value) > margin * std.f64.sqrt(a.doubt * a.doubt + b.doubt * b.doubt)
+}
 
 /// True when the gap between two cards is larger than the doubt about them.
 priv fn clear_step(a: Mark, b: Mark) -> bool {
-    std.f64.abs(a.value - b.value) > NINE_IN_TEN * std.f64.sqrt(a.doubt * a.doubt + b.doubt * b.doubt)
+    differ(a, b, NINE_IN_TEN)
 }
 
-/// True when the gap between two neighbours is a clear step and is also wider
-/// than the spread of all the cards on screen.
-priv fn stands_apart(a: Mark, b: Mark, between: f64) -> bool {
-    clear_step(a, b) && std.f64.abs(a.value - b.value) > between
-}
-
-/// Tiers with a count chosen from the data. Returns where each tier starts.
-///
-/// 1. A card or small group that stands apart at the top or the bottom
-///    becomes a tier of its own.
-/// 2. The other cards get the fewest natural-breaks tiers that explain
-///    `ENOUGH_FIT` of their differences.
-/// 3. A tier is on average at least as wide as a typical card's 9-in-10
-///    range, so few games give few tiers.
-priv fn fitted_tiers(marks: [Mark], values: [f64], between: f64) -> Vec<u64> {
-    let n = marks.len()
+/// The fewest tiers in which no two cards differ by more than `margin` times
+/// the doubt about them. `marks` are best first. A tier takes the next card
+/// while that card is inside the margin of every card already in the tier.
+/// Returns where each tier starts.
+priv fn alike_tiers(marks: [Mark], margin: f64) -> Vec<u64> {
     let starts: Vec<u64> = [0]
-    if n < 2 { return starts }
-
     let from: u64 = 0
-    for i in 0..std.num.min(ENDS_EXAMINED, n - 1) {
-        if stands_apart(marks[i], marks[i + 1], between) {
-            starts.push(i + 1)
-            from = i + 1
+    for i in 1..marks.len() {
+        let apart = for j in from..i {
+            if differ(marks[j], marks[i], margin) { break true }
+        } else { false }
+        if apart {
+            starts.push(i)
+            from = i
         }
-    }
-    let to = n
-    let low: Vec<u64> = []
-    let i = n - 1
-    let examined: u64 = 0
-    while examined < ENDS_EXAMINED && i > from {
-        if stands_apart(marks[i - 1], marks[i], between) {
-            low.push(i)
-            to = i
-        }
-        i = i - 1
-        examined = examined + 1
-    }
-
-    let middle: Vec<f64> = Vec.with_capacity(to - from)
-    let doubt: f64 = 0.0
-    for j in from..to {
-        middle.push(values[j])
-        doubt = doubt + marks[j].doubt
-    }
-    let typical = 2.0 * NINE_IN_TEN * doubt / (to - from).to_f64()
-    let width = std.f64.abs(middle[0] - middle[middle.len() - 1])
-    let room = MOST_TIERS - (starts.len() - 1) - low.len()
-    let most: u64 = 1
-    while most < room && (most + 1).to_f64() * typical <= width { most = most + 1 }
-
-    let count: u64 = 1
-    let cuts = cubecurve.stats.natural_breaks(middle, count)
-    while count < most && cubecurve.stats.fit(middle, cuts) < ENOUGH_FIT {
-        count = count + 1
-        cuts = cubecurve.stats.natural_breaks(middle, count)
-    }
-    for g in 1..cuts.len() { starts.push(from + cuts[g]) }
-    let k = low.len()
-    while k > 0 {
-        k = k - 1
-        starts.push(low[k])
     }
     starts
+}
+
+/// Tiers with a count chosen from the data: no two cards of a tier are
+/// clearly different by the 9-in-10 test. A card that stands apart gets a
+/// tier of its own without a separate rule.
+///
+/// A view with very small doubts can need more than `MOST_FITTED_TIERS`. The
+/// margin then grows by the least amount that fits the limit, so a tier holds
+/// the cards that are closest to alike.
+priv fn fitted_tiers(marks: [Mark]) -> Vec<u64> {
+    let starts = alike_tiers(marks, NINE_IN_TEN)
+    if starts.len() <= MOST_FITTED_TIERS { return starts }
+    let fits = NINE_IN_TEN
+    let wide = NINE_IN_TEN * 2.0
+    while alike_tiers(marks, wide).len() > MOST_FITTED_TIERS {
+        fits = wide
+        wide = wide * 2.0
+    }
+    // `fits` gives too many tiers and `wide` fits the limit: halve the gap.
+    for step in 0..20 {
+        let middle = (fits + wide) / 2.0
+        if alike_tiers(marks, middle).len() > MOST_FITTED_TIERS { fits = middle } else { wide = middle }
+    }
+    alike_tiers(marks, wide)
 }
 
 // ---------------------------------------------------------------- text ----

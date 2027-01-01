@@ -33,22 +33,18 @@ Switch the adjustment off to chart the measured values.
 
 ## Tiers
 
-The page splits the cards on screen into tiers so that the cards inside each
-tier are as close together as possible (the Jenks natural breaks method). A
-tier boundary therefore sits at a gap in the data, not at a fixed rank or a
-fixed win rate. The strip along the top of each chart names the tiers.
+The page splits the cards on screen into tiers. The strip along the top of
+each chart names the tiers.
 
-The Tiers choice starts at Auto, which takes the count from the cards on
-screen:
+The Tiers choice starts at Auto. Auto makes each tier as long as it can while
+no two cards in it are clearly different: every pair in the tier is inside the
+doubt about the two cards (their two 9-in-10 ranges combined). A card that
+stands apart gets a tier of its own. Auto gives at most 10 tiers; a view that
+needs more gets a slightly wider margin.
 
-1. A card that stands clearly apart at the top or the bottom gets a tier of
-   its own. The page examines three cards at each end. The gap to the next
-   card must be a clear step (see below) and wider than the card spread.
-2. The other cards get the fewest tiers that explain 90% of their differences.
-3. A tier is on average at least as wide as a typical card's likely range.
-   Few games give few tiers.
-
-Auto gives 1 to 7 tiers. A number from 2 to 7 keeps the count fixed.
+A number from 2 to 7 gives that many tiers with the Jenks natural breaks
+method, which keeps the cards inside each tier as close together as possible.
+It can put clearly different cards in one tier.
 
 The line between two tiers shows how far to trust the boundary:
 

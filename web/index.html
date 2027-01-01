@@ -99,7 +99,7 @@
       </div>
       <p class="seg-hint">Shift-click to add or remove a group.</p>
     </fieldset>
-    <label><span>Tiers <button type="button" class="help" aria-label="About: Tiers" data-help="How many groups to split the shown cards into. The split keeps the cards inside each tier closest together.&#10;&#10;Auto chooses the count from the cards on screen. A card that stands clearly apart at the top or the bottom gets a tier of its own. The other cards get the fewest tiers that explain 90% of their differences. A tier is never narrower than a typical card's likely range, so a short date range gives fewer tiers.&#10;&#10;Choose a number to keep the count fixed, for example to compare two colours with the same number of tiers.">?</button></span>
+    <label><span>Tiers <button type="button" class="help" aria-label="About: Tiers" data-help="How many groups to split the shown cards into.&#10;&#10;Auto makes each tier as long as it can while no two cards in it are clearly different (the 9-in-10 test). A card that stands apart gets a tier of its own. Most boundaries are dotted: the two cards beside them are close, and the tier only promises that the first and the last card of a tier are not clearly different. Auto gives at most 10 tiers.&#10;&#10;A number gives that many tiers with natural breaks, which keeps the cards inside each tier closest together. It can put clearly different cards in one tier.">?</button></span>
       <select name="tiers">
         <option value="0" selected>Auto</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option>
       </select>

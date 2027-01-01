@@ -1,6 +1,6 @@
 # 4. Tiers are cut with Jenks natural breaks
 
-Status: accepted, 2027-01-01
+Status: accepted, 2027-01-01. Since [record 15](0015-tiers-of-cards-that-are-alike.md) it applies only when the reader sets a number of tiers.
 
 ## Context
 

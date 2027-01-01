@@ -1,6 +1,6 @@
 # 6. The data chooses the number of tiers by default
 
-Status: accepted, 2027-01-01
+Status: replaced by [record 15](0015-tiers-of-cards-that-are-alike.md), 2027-01-01
 
 ## Context
 

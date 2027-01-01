@@ -30,7 +30,7 @@ rejected, and why. [The method notes](../method.md) and
 | [3](0003-least-sample.md) | A card needs 200 games or 50 picks to be ranked, and unranked cards stay listed |
 | [4](0004-natural-breaks-tiers.md) | Tiers are cut with Jenks natural breaks |
 | [5](0005-clear-and-soft-boundaries.md) | Each tier boundary is marked clear or soft |
-| [6](0006-automatic-tier-count.md) | The data chooses the number of tiers by default |
+| [6](0006-automatic-tier-count.md) | The data chooses the number of tiers by default (replaced by 15) |
 | [7](0007-wheel-estimate.md) | The chance to wheel is an estimate from the average pick position |
 | [8](0008-17lands-data.md) | The site publishes 17Lands card data under the 17Lands usage guidelines |
 | [9](0009-deploy-by-hand.md) | The site is deployed by hand from a local build |
@@ -39,6 +39,7 @@ rejected, and why. [The method notes](../method.md) and
 | [12](0012-combined-colour-groups.md) | Colour groups combine, and tiers belong to the view |
 | [13](0013-underrated-overrated.md) | Underrated and overrated cards are read against a local trend line |
 | [14](0014-deck-filter-covers-all-runs.md) | The deck filter covers all runs |
+| [15](0015-tiers-of-cards-that-are-alike.md) | An automatic tier holds no two clearly different cards |
 
 ## Format
 
