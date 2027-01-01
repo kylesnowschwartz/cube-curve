@@ -179,11 +179,13 @@
     <section class="card" id="panel-picks" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <p class="legend">
         <span><i class="key curve"></i>typical result at that pick, from every card of the cube</span>
+        <span><i class="key ring"></i>highest wheel value: strong and likely to come back</span>
         <button type="button" class="enlarge" data-part="picks" aria-label="Zoom in on the Underrated/Overrated chart" title="Zoom in on this chart"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14.3 14.3M4.8 6.8h4M6.8 4.8v4"/></svg></button>
       </p>
       <details class="how">
         <summary>How to read this</summary>
         <p>Each card by how early drafters take it and how it then does. Cards far above the line do better than their pick position suggests. Cards far below it are taken earlier than their results support. The cards furthest from the line have their names.</p>
+        <p>The lower scale gives the chance that a card wheels when you see it first in a pack. A ring marks the cards with the highest wheel value: that chance times the win rate above the average of the shown cards. You can pass a ringed card once and probably still get it. The Table has the wheel value of every card; press the column's name to sort by it.</p>
         <p><a href="guide.html#underrated-overrated">More in the guide</a></p>
       </details>
       <div id="picks" class="plot"></div>

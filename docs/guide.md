@@ -185,3 +185,20 @@ We first tried a model with no fitted constants, in which each other card in the
 The estimate has two limits. Two cards with the same average pick position get the same curve, also when one of them goes late in most pods and early in a few. And the constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ.
 
 Read the chart at the pick where you see the card. If your deck needs it, weigh that chance against taking it now.
+
+## Wheel value
+
+The wheel value joins the two questions "is the card strong?" and "will it come back?" into one figure:
+
+    wheel value = P(wheel | seen at pick 1) × (win rate − average win rate of the shown cards)
+
+It is in points of win rate. Lightning Helix, in the last two weeks with all cards shown: 4.1 points above the average, taken at pick 10.0 on average, so the chance to wheel is about 65%, and the wheel value is 2.7. It was the highest of the 538 ranked cards.
+
+We multiply and do not divide. A ratio of the chance to wheel to the win rate is highest for a weak card that always wheels, which no drafter wants. The product is high only when a card is both above the average and likely to come back. A card below the average has a negative value.
+
+Where to read it:
+
+- **The Table** has a "Wheel value" column when the measure is one of the two win rates. Press the column's name to sort by it, and press "Rank" to return.
+- **The Underrated/Overrated chart** has a second scale under the pick positions with the chance to wheel, and a ring around the five cards with the highest wheel value.
+
+The figure has no likely range and no tiers. It inherits the error of the wheel estimate (about 3 points for a typical card) and the range of the win rate, and we have not combined them. Use it to find candidates, then check the two cards in Compare. It also uses pick 1 for every card. Later in a pack the chance to wheel is lower, and the order of the cards changes little.

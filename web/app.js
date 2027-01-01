@@ -53,6 +53,24 @@ function choices() {
   };
 }
 
+// The Table's order: by rank, or by wheel value with the highest first. The
+// cards without a rank stay last.
+let tableSort = "rank";
+function sortTable() {
+  const body = $("table").querySelector("tbody");
+  if (!body) return;
+  const byWheel = tableSort === "wheel" && Boolean($("table").querySelector('.sort[data-sort="wheel"]'));
+  const wheel = (row) => (row.dataset.wheel === undefined ? -Infinity : Number(row.dataset.wheel));
+  const rank = (row) => (row.dataset.rank === undefined ? Infinity : Number(row.dataset.rank));
+  const rows = [...body.rows].sort((a, b) => (byWheel ? wheel(b) - wheel(a) : 0) || rank(a) - rank(b));
+  body.append(...rows);
+  for (const button of $("table").querySelectorAll(".sort")) {
+    const on = button.dataset.sort === (byWheel ? "wheel" : "rank");
+    button.classList.toggle("on", on);
+    button.closest("th").setAttribute("aria-sort", on ? (byWheel ? "descending" : "ascending") : "none");
+  }
+}
+
 async function draw() {
   pinned = null;
   hideTip();
@@ -79,6 +97,7 @@ async function draw() {
   plots.rank.innerHTML = charts.render(chosen, PARTS.rank);
   plots.picks.innerHTML = charts.render(chosen, PARTS.picks);
   $("table").innerHTML = charts.render(chosen, PARTS.table);
+  sortTable();
   // The Auto choice shows the count that the data gave.
   const fitted = Math.max(0, ...Array.from($("table").querySelectorAll("tr[data-tier]"), (row) => Number(row.dataset.tier)));
   filters.elements.tiers.options[0].textContent = chosen.tiers === 0 && fitted ? `Auto (${fitted})` : "Auto";
@@ -409,6 +428,12 @@ $("table").addEventListener("focusin", (event) => {
   placeTipByRow(row);
 });
 $("table").addEventListener("focusout", hideTip);
+$("table").addEventListener("click", (event) => {
+  const button = event.target.closest(".sort");
+  if (!button) return;
+  tableSort = button.dataset.sort;
+  sortTable();
+});
 
 // A click on a chart mark opens the table at that card's row. In the
 // enlarged view it closes that view first.

@@ -36,8 +36,8 @@ The page has one group of choices and five tabs.
 |---|---|
 | Spread | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
 | Rank | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
-| Underrated/Overrated | How early drafters take each card against how it does. A card in the upper tint does better than cards taken at the same pick (underrated); a card in the lower tint does worse (overrated). |
-| Table | The figures behind the charts. |
+| Underrated/Overrated | How early drafters take each card against how it does. A card in the upper tint does better than cards taken at the same pick (underrated); a card in the lower tint does worse (overrated). A ring marks the cards with the highest wheel value: strong and likely to come back. |
+| Table | The figures behind the charts. Press "Wheel value" to sort by the chance to wheel times the win rate above average. |
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
 - You choose the dates, the decks (all, one colour, or a colour pair), the measure, the

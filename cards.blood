@@ -66,6 +66,11 @@ pub fn Measure.is_share(m: Measure) -> bool {
     !(m is .PickPosition)
 }
 
+/// True for the two win rates, the measures of a card's strength.
+pub fn Measure.is_win_rate(m: Measure) -> bool {
+    m is .HandWinRate || m is .DeckWinRate
+}
+
 pub fn Measure.higher_is_better(m: Measure) -> bool {
     !(m is .PickPosition)
 }

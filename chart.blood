@@ -858,7 +858,7 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     let sx = Scale { from: x_lo - x_pad, to: x_hi + x_pad, a: left, b: right }
     let sy = Scale { from: y_lo - y_pad, to: y_hi + y_pad, a: bottom, b: top }
 
-    open_svg(mut s, w, bottom + 44.0, "${m.title()} against average pick position, one dot for each card")
+    open_svg(mut s, w, bottom + 96.0, "${m.title()} against average pick position, one dot for each card")
 
     // Value gridlines and labels.
     let y_step = cubecurve.stats.tick_step(y_hi - y_lo + 2.0 * y_pad, 6)
@@ -901,15 +901,42 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     text(mut s, "side-name", left + 8.0, bottom - 8.0, "Overrated: worse than cards taken at the same pick")
 
     let r: f64 = if n <= 120 { 5.5 } else if n <= 260 { 4.5 } else { 3.5 }
+    let each_side = std.num.min(5, n / 4)
+
+    // The cards with the highest wheel value get a ring: they are above the
+    // average of the shown cards and likely to come back.
+    let ringed: Vec<bool> = Vec.filled(n, false)
+    let worth: Vec<f64> = Vec.with_capacity(n)
+    let average = cubecurve.stats.mean(py)
+    for k in 0..n { worth.push(cubecurve.stats.wheel_value(px[k], py[k], average)) }
+    if m.is_win_rate() {
+        for pass in 0..each_side {
+            let best = n
+            for k in 0..n {
+                if ringed[k] || worth[k] <= 0.0 { continue }
+                if best == n || worth[k] > worth[best] { best = k }
+            }
+            if best == n { break }
+            ringed[best] = true
+            s.push("<circle class=\"ring\" cx=\"")
+            num(mut s, sx.at(px[best]), 1)
+            s.push("\" cy=\"")
+            num(mut s, sy.at(py[best]), 1)
+            s.push("\" r=\"")
+            num(mut s, r + 3.5, 1)
+            s.push("\"/>")
+        }
+    }
+
     for k in 0..n {
         dot(mut s, "dot", sx.at(px[k]), sy.at(py[k]), r, snap.cards[ids[k]], ids[k])
     }
 
-    // Names for the cards furthest above and furthest below the line.
+    // Names for the cards furthest above and furthest below the line, then
+    // for the ringed cards that have none yet.
     let named: Vec<bool> = Vec.filled(n, false)
     let boxes: Vec<f64> = []
-    let each_side = std.num.min(5, n / 4)
-    for side in 0..2 {
+    for side in 0..3 {
         // A name that would cover another name is left out, and the next
         // card from the line gets the place.
         let placed: u64 = 0
@@ -917,8 +944,8 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
             if placed >= each_side { break }
             let found = n
             for k in 0..n {
-                if named[k] { continue }
-                let further = if found == n { true } else if side == 0 { off[k] > off[found] } else { off[k] < off[found] }
+                if named[k] || (side == 2 && !ringed[k]) { continue }
+                let further = if found == n { true } else if side == 0 { off[k] > off[found] } else if side == 1 { off[k] < off[found] } else { worth[k] > worth[found] }
                 if further { found = k }
             }
             if found == n { break }
@@ -929,7 +956,7 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
             let y = sy.at(py[found])
             let fits_right = x + r + 4.0 + wide < right
             let from = if fits_right { x + r + 4.0 } else { x - r - 4.0 - wide }
-            let ly = if side == 0 { y - r - 3.0 } else { y + r + 12.0 }
+            let ly = if side == 1 { y + r + 12.0 } else { y - r - 3.0 }
             let clear = true
             let b: u64 = 0
             while b < boxes.len() {
@@ -962,6 +989,22 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     text(mut s, "title mid", (left + right) / 2.0, bottom + 36.0, "Average pick position")
     text(mut s, "title", left, bottom + 36.0, "← taken earlier")
     text(mut s, "title end", right, bottom + 36.0, "taken later →")
+
+    // The same axis as the chance to wheel, which the page estimates from
+    // the pick position.
+    let wheel_y = bottom + 52.0
+    line(mut s, "axis", left, wheel_y, right, wheel_y)
+    for chance in [0.1f64, 0.25, 0.5, 0.75, 0.9] {
+        let at = cubecurve.stats.wheel_pick(chance, 1)
+        if at < x_lo - x_pad || at > x_hi + x_pad { continue }
+        let x = sx.at(at)
+        line(mut s, "axis", x, wheel_y, x, wheel_y + 4.0)
+        let label = ""
+        num(mut label, chance * 100.0, 0)
+        label.push("%")
+        text(mut s, "tick mid", x, wheel_y + 17.0, label)
+    }
+    text(mut s, "title mid", (left + right) / 2.0, wheel_y + 36.0, "Chance to wheel when you see the card first in a pack")
 
     for k in 0..n {
         circle(mut s, "hit", sx.at(px[k]), sy.at(py[k]), r + 4.0, ids[k])
@@ -1048,14 +1091,18 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
 pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let m = o.measure
     let shows_adjusted = m.is_share() && o.adjusted
-    let s = "<thead><tr><th class=\"n\">Rank</th><th>Card</th><th>Tier</th>"
+    let s = "<thead><tr><th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"rank\" title=\"Sort by rank\">Rank</button></th><th>Card</th><th>Tier</th>"
     if shows_adjusted {
         s.push("<th class=\"n\" title=\"The rate after the adjustment for sample size\">Adjusted</th><th class=\"n\" title=\"The rate as the data has it\">Measured</th>")
     } else {
         s.push("<th class=\"n\">${m.title()}</th>")
     }
     if m.is_share() { s.push("<th class=\"n\" title=\"The range that holds the card's true value 9 times in 10\">Likely range</th>") }
-    s.push("<th class=\"n\">Against average</th><th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
+    s.push("<th class=\"n\">Against average</th>")
+    if m.is_win_rate() {
+        s.push("<th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"wheel\" title=\"The chance that the card wheels when you see it first in a pack, times its win rate above the average of the shown cards, in points. High for a card that is strong and likely to come back. Press to sort.\">Wheel value</button></th>")
+    }
+    s.push("<th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
 
     for i in 0..v.marks.len() {
         let mark = v.marks[i]
@@ -1082,10 +1129,19 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         s.push("\" data-doubt=\"")
         num(mut s, mark.doubt, 5)
         s.push("\"")
+        let worth = "–"
         if has_picks(c) {
             s.push(" data-pick=\"")
             num(mut s, average_pick(c), 2)
             s.push("\"")
+            if m.is_win_rate() {
+                let points = cubecurve.stats.wheel_value(average_pick(c), mark.value, v.center) * 100.0
+                s.push(" data-wheel=\"")
+                num(mut s, points, 3)
+                s.push("\"")
+                worth = if points < 0.0 { "−" } else { "+" }
+                num(mut worth, std.f64.abs(points), 1)
+            }
         }
         s.push(" tabindex=\"0\">")
         s.push("<td class=\"n\">${i + 1}</td><td><svg class=\"sw\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\">")
@@ -1098,11 +1154,13 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
             s.push("<td class=\"n\">$measured</td>")
         }
         if m.is_share() { s.push("<td class=\"n\">$range</td>") }
-        s.push("<td class=\"n\">$gap</td><td class=\"n\">$sample</td></tr>")
+        s.push("<td class=\"n\">$gap</td>")
+        if m.is_win_rate() { s.push("<td class=\"n\">$worth</td>") }
+        s.push("<td class=\"n\">$sample</td></tr>")
     }
     // The cards with too few samples for a rank, so the page can still find
     // them and show their picture.
-    let columns: u64 = if shows_adjusted { 8 } else if m.is_share() { 7 } else { 6 }
+    let columns: u64 = (if shows_adjusted { 8 } else if m.is_share() { 7 } else { 6 }) + (if m.is_win_rate() { 1 } else { 0 })
     for id in v.left_out {
         let c = snap.cards[id]
         s.push("<tr class=\"unranked\" data-i=\"$id\" data-name=\"${escaped(c.name)}\" data-types=\"${escaped(c.types)}\"")

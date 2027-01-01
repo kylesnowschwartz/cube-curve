@@ -78,6 +78,8 @@ the win rate with the card in hand.
   taken too early for its results.
 - A tint marks each side of the line, "Underrated" above and "Overrated"
   below, and the chart names the five cards furthest from the line on each side.
+- A second scale under the pick positions gives the chance to wheel at pick
+  1, and a ring marks the cards with the highest wheel value (below).
 
 ## The chance to wheel
 
@@ -113,6 +115,23 @@ the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for each pick.
 - The constants come from the 2025 card list and drafters. The page applies
   them to the current cube. `just wheel-check` counts the
   real wheels again and prints the constants (it needs `just fetch-public`).
+
+## Wheel value
+
+    wheel value = chance to wheel when seen at pick 1 × (win rate − average)
+
+The win rate is the chosen one (in hand or in deck), adjusted when the
+adjustment is on. The average is that of the cards on screen. The result is
+in points of win rate, and it is negative for a card below the average.
+
+- The Table shows it as a column for the two win rates, and sorts by it when
+  the reader presses the column's name.
+- The Underrated/Overrated chart rings the five cards with the highest
+  value, and has a second scale with the chance to wheel at pick 1.
+- It is a product and not a ratio: a ratio is highest for a weak card that
+  always wheels.
+- It has no likely range. The page does not combine the error of the wheel
+  estimate with the range of the win rate.
 
 ## Compare
 

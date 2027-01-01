@@ -278,3 +278,12 @@ test "two colour groups can be on screen together" {
     assert cubecurve.cards.in_groups(0, "Land")
     assert !cubecurve.cards.in_groups(16, "U")
 }
+
+test "the table has a wheel value for the win rates only" {
+    let snap = sample()
+    let by_hand = red(.HandWinRate)
+    assert table(snap, by_hand, build(snap, by_hand)).contains("data-sort=\"wheel\"")
+    assert table(snap, by_hand, build(snap, by_hand)).contains("data-wheel=")
+    let by_pick = red(.PickPosition)
+    assert !table(snap, by_pick, build(snap, by_pick)).contains("data-wheel=")
+}
