@@ -122,7 +122,7 @@ the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for each pick.
 
 The win rate is the chosen one (in hand or in deck), adjusted when the
 adjustment is on. The average is that of the cards on screen. The result is
-in points of win rate, and it is negative for a card below the average.
+in points of win rate, and it is 0 for a card at or below the average.
 
 - The Table shows it as a column for the two win rates, and sorts by it when
   the reader presses the column's name.

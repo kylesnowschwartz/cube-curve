@@ -123,6 +123,6 @@ test "the wheel value is high only for a strong card that is likely to come back
     let strong_late = wheel_value(10.0, 0.60, 0.55)
     assert strong_late > wheel_value(3.0, 0.60, 0.55)
     assert strong_late > wheel_value(10.0, 0.56, 0.55)
-    assert wheel_value(13.0, 0.50, 0.55) < 0.0
+    assert wheel_value(13.0, 0.50, 0.55) == 0.0
     assert std.f64.abs(wheel_chance(wheel_pick(0.25, 1), 1) - 0.25) < 0.0001
 }

@@ -1100,7 +1100,7 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     if m.is_share() { s.push("<th class=\"n\" title=\"The range that holds the card's true value 9 times in 10\">Likely range</th>") }
     s.push("<th class=\"n\">Against average</th>")
     if m.is_win_rate() {
-        s.push("<th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"wheel\" title=\"The chance that the card wheels when you see it first in a pack, times its win rate above the average of the shown cards, in points. High for a card that is strong and likely to come back. Press to sort.\">Wheel value</button></th>")
+        s.push("<th class=\"n\"><button type=\"button\" class=\"sort\" data-sort=\"wheel\" title=\"The chance that the card wheels when you see it first in a pack, times its win rate above the average of the shown cards, in points. High for a card that is strong and likely to come back. Zero for a card at or below the average. Press to sort.\">Wheel value</button></th>")
     }
     s.push("<th class=\"n\">${capital(m.sample_noun())}</th></tr></thead><tbody>")
 
@@ -1139,8 +1139,8 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
                 s.push(" data-wheel=\"")
                 num(mut s, points, 3)
                 s.push("\"")
-                worth = if points < 0.0 { "−" } else { "+" }
-                num(mut worth, std.f64.abs(points), 1)
+                worth = if points > 0.0 { "+" } else { "" }
+                num(mut worth, points, 1)
             }
         }
         s.push(" tabindex=\"0\">")

@@ -194,7 +194,7 @@ The wheel value joins the two questions "is the card strong?" and "will it come 
 
 It is in points of win rate. Lightning Helix, in the last two weeks with all cards shown: 4.1 points above the average, taken at pick 10.0 on average, so the chance to wheel is about 65%, and the wheel value is 2.7. It was the highest of the 538 ranked cards.
 
-We multiply and do not divide. A ratio of the chance to wheel to the win rate is highest for a weak card that always wheels, which no drafter wants. The product is high only when a card is both above the average and likely to come back. A card below the average has a negative value.
+We multiply and do not divide. A ratio of the chance to wheel to the win rate is highest for a weak card that always wheels, which no drafter wants. The product is high only when a card is both above the average and likely to come back. A card at or below the average has the value 0: a wait for it gains nothing, however often it wheels.
 
 Where to read it:
 

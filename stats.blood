@@ -286,9 +286,11 @@ pub fn wheel_pick(chance: f64, seen_at: u64) -> f64
 
 /// What a drafter gains by a wait for the card: the chance that it wheels
 /// when seen first in a pack, times its win rate above `average`. A card
-/// scores high only when it is both strong and likely to come back.
+/// scores high only when it is both strong and likely to come back. A card
+/// at or below the average scores zero: a wait for it gains nothing, however
+/// often it wheels.
 pub fn wheel_value(average_pick: f64, win_rate: f64, average: f64) -> f64 {
-    wheel_chance(average_pick, 1) * (win_rate - average)
+    wheel_chance(average_pick, 1) * std.f64.max(0.0, win_rate - average)
 }
 
 priv fn wheel_base(seen_at: u64) -> f64 {

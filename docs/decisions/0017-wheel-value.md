@@ -17,7 +17,8 @@ The page computes a wheel value for each card:
     wheel value = chance to wheel when seen at pick 1 × (win rate − average)
 
 The win rate is the chosen one, in hand or in deck. The average is that of
-the cards on screen. The result is in points of win rate.
+the cards on screen. The result is in points of win rate. A card at or below
+the average has the value 0.
 
 The Table shows it as a column, and a press on the column's name sorts by
 it. The Underrated/Overrated chart has a second scale with the chance to
@@ -27,6 +28,9 @@ wheel, and rings the five cards with the highest value.
 
 - **A ratio of the chance to wheel to the win rate.** It is highest for a
   weak card that always wheels.
+- **Negative values for cards below the average.** They carry no decision,
+  and their order misleads: the weak card that wheels most often gets the
+  lowest value.
 - **A fifth entry in the Measure list.** Each measure there gets an
   adjustment for sample size, a likely range and tiers. The wheel value is a
   product of an estimate and a difference, and the page has no honest range
