@@ -189,6 +189,9 @@ average card of that deck. The By deck tab takes the decks out.
   a name shows the card's picture beside the table, and a press on the name
   opens the hover card under the row: the full hover card would cover the
   rows that the reader compares.
+- A search in this tab looks through every card, whatever the Cards choice.
+  With "Marked cards only", the found cards are rows beside the marked
+  cards, so a reader can tick a found card and see it with the others.
 - The rows come from `by-deck.json` alone, so the Dates and Decks choices do
   not change them. A card that the chosen file does not have, such as a card
   that no deck of the chosen colours played, still has its row; its hover

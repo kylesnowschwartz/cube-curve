@@ -1049,18 +1049,26 @@ function drawDecks() {
   $("bydeck-note").innerHTML = `<strong>All runs</strong> to ${esc(deckData.end)}, whatever the Dates and Decks choices. Win rate with the card ${inDeck ? "in the deck" : "in hand"}, not adjusted for sample size.`;
   const text = find.value.trim().toLowerCase();
   const inFile = new Map((files.get(loaded)?.cards ?? []).map((card, at) => [card.name, String(at)]));
+  // A search looks through every card, whatever the Cards choice: the reader
+  // looks for a card to mark, often of another colour. With "Marked cards
+  // only", the found cards are rows beside the marked ones, so the reader can
+  // tick one and see it with the others.
+  const found = text ? [...deckData.cards.keys()].filter((name) => name.toLowerCase().includes(text)) : [];
+  const names = deckOnly ? [...marked, ...found.filter((name) => !marked.includes(name))] : text ? found : deckData.cards.keys();
   const rows = [];
-  for (const name of deckOnly ? marked : deckData.cards.keys()) {
+  let count = 0;
+  for (const name of names) {
     const card = deckData.cards.get(name);
-    if (!deckOnly && !inChosenGroups(card.group)) continue;
-    if (text && !name.toLowerCase().includes(text)) continue;
+    const isMarked = deckOnly && marked.includes(name);
+    if (!text && !deckOnly && !inChosenGroups(card.group)) continue;
     const facts = deckFacts(name, inDeck);
     // A marked card stays as a row when it has no figure for this win rate.
-    if (!facts && !deckOnly) continue;
+    if (!facts && !isMarked) continue;
+    if (text && name.toLowerCase().includes(text)) count += 1;
     // A card that the loaded file does not have takes a number that no row of the Table has.
     rows.push({ name, i: inFile.get(name) ?? `name:${name}`, colors: card.colors, facts });
   }
-  deckFindNote(rows.length);
+  deckFindNote(count);
   if (!rows.length) {
     const said = deckOnly && !marked.length ? 'No card is marked. Clear "Marked cards only", then tick the box of a card to mark it.' : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
     box.innerHTML = `<p class="compare-empty">${said}</p>`;
@@ -1068,7 +1076,7 @@ function drawDecks() {
   }
   // A kind of deck has a column when it holds a real share of one shown card's games.
   // With the marked cards or a few cards on screen, each kind of deck that counts in a row's figures has a column.
-  const least = deckOnly || rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
+  const least = (deckOnly && !text) || rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
   const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts?.cells.some((cell) => cell.deck === deck.key && cell.games >= least * facts.games)));
   // The order that the reader chose stays when its column is not on screen;
   // the table is then in its first order until the column comes back.
