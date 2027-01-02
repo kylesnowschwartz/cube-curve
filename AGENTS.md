@@ -25,9 +25,19 @@ datasets (CC BY 4.0).
 choice, or reverses one, adds a record or marks the old one "Replaced by".
 
 Publishing: the code is public at https://github.com/kylesnowschwartz/cube-curve and the page is live at
-https://cube-curve.netlify.app/. After a change to the page, run `just test`, commit, push `main`, then run
-`just deploy`: the Netlify site is not connected to GitHub, so a push alone does not change it. `just deploy`
-publishes `web/` with the data that `just fetch` last downloaded.
+https://cube-curve.netlify.app/. After a change to the page, run `just test`, commit and push `main`. The
+Netlify site is not connected to GitHub, so a push alone does not change it: `just deploy` publishes `web/`
+with the data that `just fetch` last downloaded.
+
+Deploy in batches. Each deploy costs 15 Netlify credits, and the Free plan has 300 each month (20 deploys)
+with no way to buy more. Kyle chose this on 2027-01-02, after the credits ran out in two days.
+
+- Do not run `just deploy` after each commit. Commit and push as usual, and check the change on the local
+  page (`just serve`, http://127.0.0.1:8137/).
+- Run `just deploy` once when a session's work is finished, or when Kyle asks for it.
+- Say in each report whether the live site has the change or only GitHub has it.
+- When Netlify answers "Account credit usage exceeded", stop and tell Kyle. Do not look for another way to
+  publish.
 
 ## Page design
 

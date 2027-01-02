@@ -25,6 +25,9 @@ repository.
 
 ## Consequences
 
-- A push does not change the site. Each change needs `just deploy` after the
-  push.
+- A push does not change the site. The changes go live with the next
+  `just deploy`.
+- A deploy costs 15 Netlify credits, and the Free plan has 300 each month.
+  Deploys are therefore made in batches: one at the end of a session, or on
+  request.
 - The site can differ from `main` when a deploy is forgotten.
