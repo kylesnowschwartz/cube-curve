@@ -10,7 +10,8 @@ The page estimated the chance that a card comes back around the table
 the same chance, also when one of them goes late in most pods and early in a
 few. The live card data of the current run has a second figure that the page
 did not use: the average pick at which a drafter last sees the card in a
-pack. A card that wheels often is last seen late.
+pack. 17Lands calls it ALSA, average last seen at, and its users read it to
+judge if a card will wheel. A card that wheels often is last seen late.
 
 ## Decision
 

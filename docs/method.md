@@ -87,8 +87,9 @@ in the pack when the pack comes back eight picks later. A pack has 15 cards
 and a pod has eight drafters, so this can happen for picks 1 to 7.
 
 The live card data has no count of wheels. It has two figures for each card
-of the current run: the average pick at which drafters take it, and the
-average pick at which a drafter last sees it in a pack. The page estimates
+of the current run: the average pick at which drafters take it (17Lands
+calls it ATA, average taken at), and the average pick at which a drafter
+last sees it in a pack (ALSA, average last seen at). The page estimates
 the chance from both:
 
     chance = 1 / (1 + exp(-(base + taken × average pick + seen × average last seen)))

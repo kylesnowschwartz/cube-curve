@@ -176,7 +176,7 @@ What to read:
 
 A card wheels when you see it, take another card, and find it still in the pack eight picks later. With 15 cards in a pack and eight drafters in a pod, only picks 1 to 7 can wheel.
 
-The live data has no count of wheels. It has two figures for each card of the current run: the average pick at which drafters take it (a), and the average pick at which a drafter last sees it in a pack (ℓ). A card that wheels often is last seen late, so the second figure carries most of the information. We estimate the chance from both, with one logistic curve for each pick k:
+The live data has no count of wheels. It has two figures for each card of the current run: the average pick at which drafters take it (a), and the average pick at which a drafter last sees it in a pack (ℓ). 17Lands calls them ATA, average taken at, and ALSA, average last seen at, and its users read ALSA to judge if a card will wheel. A card that wheels often is last seen late, so the second figure carries most of the information. We estimate the chance from both, with one logistic curve for each pick k:
 
     P(wheel | seen at pick k) = 1 / (1 + exp(−(βₖ + γₖ a + δₖ ℓ)))
 

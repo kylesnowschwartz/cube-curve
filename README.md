@@ -83,7 +83,8 @@ The code is under the [MIT licence](LICENSE). The licence does not cover the
   apply: cite 17Lands at the top of the page, show no cube data before the
   7th day of a run, and get permission before any scheduled download.
 - The chance to wheel is an estimate from two figures of the current run: the
-  average pick at which a card is taken and at which it is last seen.
+  average pick at which a card is taken (ATA) and at which it is last seen
+  (ALSA).
   It is not a count of real wheels in the current cube.
 - The mana symbols on the colour choices come from the
   [Mana font project](https://github.com/andrewgioia/mana). The symbol images
