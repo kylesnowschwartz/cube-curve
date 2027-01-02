@@ -143,7 +143,10 @@ def by_deck(identity, current):
     every = read_cards("ALL_TIME", identity, current)
     if every is None:
         return None
-    cards = {card["name"]: {"name": card["name"], "hand_games": card["hand_games"],
+    # The group, the colours and the types are here so that the By deck tab
+    # needs no other file: its rows do not depend on the Dates or Decks choice.
+    cards = {card["name"]: {"name": card["name"], "group": card["group"], "colors": card["colors"],
+                            "types": card["types"], "hand_games": card["hand_games"],
                             "deck_games": card["deck_games"], "cells": {}} for card in every}
     decks = []
     for deck in DECKS:

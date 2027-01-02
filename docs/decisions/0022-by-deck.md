@@ -73,6 +73,13 @@ parts (2027-01-02):
 - `scripts/live.py` writes one more file, `web/data/by-deck.json`.
 - The tab does not follow the Dates and Decks choices, and it says so in a
   line above the table.
+- `by-deck.json` carries each card's colour group, colours and types, so the
+  rows need no other file. The first build took its rows from the Table tab,
+  and a Decks choice then removed cards that no deck of those colours played.
+  A card that the chosen file does not have keeps its row, and its hover card
+  has the picture and the By deck figures only.
+- A marked name that is no card of `by-deck.json` is dropped from the list,
+  so the count beside "Marked cards only" is the count of rows.
 - Decks of three or more colours are not in the data. The table shows the
   share of each card's games that it covers, and marks a card below one half.
 - A card that makes its deck good is set against an average that its own

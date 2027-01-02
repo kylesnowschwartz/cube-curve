@@ -1319,7 +1319,8 @@ pub fn card_facts(snap: cubecurve.cards.Snapshot, o: Options, card: u64) -> str 
         s.push("wheel")
         for pick in 1..=cubecurve.stats.LAST_WHEEL_PICK {
             s.push("\t")
-            num(mut s, wheel_of(c, pick), 4)
+            // Six places: the page compares the chance with the floor, and rounds it.
+            num(mut s, wheel_of(c, pick), 6)
         }
         s.push("\n")
     }

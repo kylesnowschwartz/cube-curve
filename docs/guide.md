@@ -198,13 +198,13 @@ What to read:
 - **A row with both kinds of tint** is a card that depends on its deck.
 - **An empty cell** is a kind of deck that does not play the card enough for a figure.
 
-The figures have four limits. They cover decks of one or two colours, and "Games covered" gives the share of the card's games in them; a card that is mostly in decks of three colours has a row from a small part of its games. They cover all runs, because one kind of deck has too few games in two weeks, so they include games from earlier card lists. A negative figure is not a weak card: it is a card below the average of its own decks, and those can be the best decks. And a card that makes its deck good raises the average that we set it against, so the figure undervalues it.
+The figures have four limits. They cover decks of one or two colours, and "Games covered" gives the share of the card's games that the figures use; a card that is mostly in decks of three colours has a row from a small part of its games, and 17lands gives no win rate for some small samples. They cover all runs, because one kind of deck has too few games in two weeks, so they include games from earlier card lists. A negative figure is not a weak card: it is a card below the average of its own decks, and those can be the best decks. And a card that makes its deck good raises the average that we set it against, so the figure undervalues it.
 
 ## Chance it wheels
 
 A card wheels when you see it, take another card, and find it still in the pack eight picks later. With 15 cards in a pack and eight drafters in a pod, only picks 1 to 7 can wheel.
 
-The live data has no count of wheels. It has two figures for each card of the current run: the average pick at which drafters take it (a), and the average pick at which a drafter last sees it in a pack (ℓ). 17Lands calls them ATA, average taken at, and ALSA, average last seen at, and its users read ALSA to judge if a card will wheel. A card that wheels often is last seen late, so the second figure carries most of the information. We estimate the chance from both, with one logistic curve for each pick k:
+The live data has no count of wheels. It has two figures for each card in the dates that you choose: the average pick at which drafters take it (a), and the average pick at which a drafter last sees it in a pack (ℓ). 17Lands calls them ATA, average taken at, and ALSA, average last seen at, and its users read ALSA to judge if a card will wheel. A card that wheels often is last seen late, so the second figure carries most of the information. We estimate the chance from both, with one logistic curve for each pick k:
 
     P(wheel | seen at pick k) = 1 / (1 + exp(−(βₖ + γₖ a + δₖ ℓ)))
 
@@ -221,7 +221,7 @@ The first version of the page used the pick position alone. It gave two cards wi
 
 We also tried a model with no fitted constants, in which each other card in the pack is taken ahead of this one with a fixed chance. It was far too steep: at pick 5 it gave 11% where the observed rate was 30%. We dropped it.
 
-The estimate has three limits. It is not a count: the inputs are from the current run, and the step from those two averages to a chance comes from the 2025 drafts. The constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ. And a logistic curve cannot give 0: for a card that drafters take first it gives about 2%, which is inside the error of the estimate, while such cards did not wheel at all in the 2025 drafts. We therefore show a chance below 3% as "< 3%". Read it as "probably does not wheel", and not as a measured rate.
+The estimate has three limits. It is not a count: the inputs are from the dates that you choose, and the step from those two averages to a chance comes from the 2025 drafts. The constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ. And a logistic curve cannot give 0: for a card that drafters take first it gives about 2%, which is inside the error of the estimate, while such cards did not wheel at all in the 2025 drafts. We therefore show a chance below 3% as "< 3%". Read it as "probably does not wheel", and not as a measured rate.
 
 Read the chart at the pick where you see the card. If your deck needs it, weigh that chance against taking it now.
 

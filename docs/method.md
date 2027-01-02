@@ -87,7 +87,7 @@ in the pack when the pack comes back eight picks later. A pack has 15 cards
 and a pod has eight drafters, so this can happen for picks 1 to 7.
 
 The live card data has no count of wheels. It has two figures for each card
-of the current run: the average pick at which drafters take it (17Lands
+in the chosen dates: the average pick at which drafters take it (17Lands
 calls it ATA, average taken at), and the average pick at which a drafter
 last sees it in a pack (ALSA, average last seen at). The page estimates
 the chance from both:
@@ -121,7 +121,8 @@ each pick. The error is measured on cards that the fit did not use.
   such a card did not wheel: 374 drafters passed a Time Walk at pick 1, and
   it came back to none of them. The page therefore shows a chance below 3%
   as "< 3%", which stands for "probably does not wheel".
-- The inputs are from the current run. The constants come from the 2025 card
+- The inputs are from the chosen dates, so the chance changes with the
+  Dates choice. The constants come from the 2025 card
   list and drafters. `just wheel-check` counts the real wheels again and
   prints the constants (it needs `just fetch-public`).
 
@@ -157,8 +158,10 @@ average card of that deck. The By deck tab takes the decks out.
 - The decks are the 15 kinds that 17lands gives figures for: one colour and
   each colour pair, over all runs. `scripts/live.py` writes the games and
   wins of each card in each kind to `web/data/by-deck.json`.
-- A cell needs 200 games of the card in that kind of deck. A kind of deck has
-  a column when it holds a tenth of the games of one card on screen. With
+- A cell needs 200 games of the card in that kind of deck, and a win rate
+  from 17lands: 17lands gives no rate for some small samples, also above 200
+  games. A kind of deck has a column when it holds a tenth of the covered
+  games of one card on screen. With
   four cards or fewer on screen, each kind of deck that counts in a row's
   figures has a column.
 - A tint and a heavier figure mark a gap that is outside the 9-in-10 margin
@@ -168,18 +171,26 @@ average card of that deck. The By deck tab takes the decks out.
   with many games counts more in the average of its deck, and the cards
   with many games are the better cards.
 - A box beside each name marks the card. "Marked cards only" makes the
-  marked cards the rows, whatever the Cards choice. The marks have no limit
+  marked cards the rows, whatever the Cards choice. A marked card with too
+  few games for the chosen win rate keeps its row, with no figures. The marks have no limit
   and are apart from the four cards of the Compare tab; Shift-click on a
   name adds the card there. The hover card of a marked card outside the
   Cards choice gives its rank among every card. Pointing at
   a name shows the card's picture beside the table, and a press on the name
   opens the hover card under the row: the full hover card would cover the
   rows that the reader compares.
+- The rows come from `by-deck.json` alone, so the Dates and Decks choices do
+  not change them. A card that the chosen file does not have, such as a card
+  that no deck of the chosen colours played, still has its row; its hover
+  card then has the picture and the By deck figures only.
+- An order by a kind of deck stays chosen when a search or a Cards choice
+  takes that column away. The table is then in its first order, and goes back
+  to the chosen order when the column comes back.
 - The rates are not adjusted for sample size. The margin does that job here:
   a cell from few games has a wide margin and no tint.
-- "Games covered" is the share of the card's games in these 15 kinds of deck.
-  The rest are in decks of three or more colours, or in cells with too few
-  games. The middle card has about two thirds of its games covered. Below
+- "Games covered" is the share of the card's games that have a cell. The
+  rest are in decks of three or more colours, or in a kind of deck with too
+  few games or no rate from 17lands. The middle card has about two thirds of its games covered. Below
   one half, the page marks the figures.
 - The measure is the win rate in hand, or the win rate in deck when that is
   the chosen measure. The Dates and Decks choices do not change this tab.

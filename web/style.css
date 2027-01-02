@@ -278,9 +278,11 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 /* The names stay in view when the table moves sideways. */
 .bydeck-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); }
 .bydeck-table thead th:first-child { z-index: 3; }
-.bydeck-table tbody th { z-index: 1; color: var(--ink); font-size: 13px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.bydeck-table tbody th { z-index: 1; color: var(--ink); font-size: 13px; }
 .bydeck-table .pick { margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--ink); }
-.bydeck-table .card-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+/* A long name is cut short with "…"; the name's title has all of it. */
+.bydeck-table .card-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.bydeck-table td.few { text-align: left; color: var(--ink-2); }
 .bydeck-table button.card-name { cursor: pointer; }
 .bydeck-table button.card-name:hover, .bydeck-table th.hot .card-name { text-decoration: underline; }
 .bydeck-table button.card-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -331,7 +333,7 @@ svg.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; ve
 }
 .tip[hidden] { display: none; }
 /* The card that the search found stays up, so it takes a button that closes it. */
-.tip.pinned { pointer-events: auto; }
+.tip.pinned { pointer-events: auto; max-height: calc(100dvh - 16px); max-width: calc(100vw - 16px); box-sizing: border-box; overflow-y: auto; }
 .tip-close {
   display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0;
   font: 18px/1 system-ui, sans-serif; color: var(--ink-2); background: var(--surface);
@@ -358,6 +360,7 @@ svg.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; ve
 @media (max-width: 540px) {
   .tip { flex-direction: column; }
   .tip img { width: 120px; height: 167px; }
+  .tip.picture .tip-text { width: 120px; }
 }
 
 footer { margin-top: 18px; font-size: 12px; }

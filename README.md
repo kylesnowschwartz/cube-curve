@@ -91,7 +91,7 @@ The code is under the [MIT licence](LICENSE). The licence does not cover the
   site for the current cube. The [17Lands usage guidelines](https://www.17lands.com/usage_guidelines)
   apply: cite 17Lands at the top of the page, show no cube data before the
   7th day of a run, and get permission before any scheduled download.
-- The chance to wheel is an estimate from two figures of the current run: the
+- The chance to wheel is an estimate from two figures of the chosen dates: the
   average pick at which a card is taken (ATA) and at which it is last seen
   (ALSA).
   It is not a count of real wheels in the current cube.
