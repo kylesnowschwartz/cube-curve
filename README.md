@@ -52,6 +52,10 @@ The page has one group of choices and five tabs.
   text. The hover card of a single found card has a close button.
 - A press on a tier's name at the top of the Spread or Rank chart shows that
   tier alone. A second press, or Escape, shows every tier again.
+- The address of the page holds every choice: the choices under "Showing",
+  the open tab, the search text, the one tier on screen, the Table's order
+  and the cards of the Compare tab. Copy the address to send the view to
+  another person.
 - The sun and moon button changes between light and dark mode. Without a
   press, the page follows the system setting.
 - The magnifying glass on a chart opens it in a popup. There the wheel or the

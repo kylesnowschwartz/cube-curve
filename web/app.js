@@ -18,6 +18,7 @@ const charts = await Charts.load(fetch("cubecurve.wasm"));
 const files = new Map(); // file name -> { bytes, facts, cards: [{ name, group }] }
 let loaded = "";
 let chosen = null; // the choices of the last draw
+let addressRead = false; // true once the choices are set from the address
 
 async function useFile(name) {
   if (!files.has(name)) {
@@ -125,6 +126,7 @@ async function draw() {
   if (zoom.open) drawZoom();
   showFound();
   drawCompare();
+  keepAddress();
   if (pictureHost) aheadForScreen();
 }
 
@@ -138,8 +140,8 @@ function openTab(name, focus = false) {
     $(tab.getAttribute("aria-controls")).hidden = !on;
     if (on && focus) tab.focus();
   }
-  history.replaceState(null, "", `#${name}`);
   views.dataset.tab = name;
+  keepAddress();
   pinned = null;
   hideTip();
   showFound();
@@ -470,6 +472,7 @@ $("table").addEventListener("click", (event) => {
   if (!button) return;
   tableSort = button.dataset.sort;
   sortTable();
+  keepAddress();
 });
 
 // A click on a chart mark opens the table at that card's row. In the
@@ -530,6 +533,7 @@ function keepCompared() {
     // The list then lasts until the page is closed.
   }
   $("tab-compare").textContent = compared.length ? `Compare (${compared.length})` : "Compare";
+  keepAddress();
 }
 
 // A message at the bottom of the window for a few seconds.
@@ -806,6 +810,7 @@ $("compare").addEventListener("change", (event) => {
   if (!event.target.matches(".compare-pick")) return;
   comparePick = Number(event.target.value);
   drawCompare();
+  keepAddress();
   $("compare").querySelector(".compare-pick")?.focus();
 });
 $("compare-clear").addEventListener("click", () => {
@@ -964,6 +969,7 @@ find.addEventListener("input", () => {
     draw();
   } else {
     showFound();
+    keepAddress();
   }
 });
 
@@ -1185,7 +1191,92 @@ new ResizeObserver(() => {
   }, 120);
 }).observe(views);
 
+// --------------------------------------------------------------- address --
+
+// The address holds every choice, so a copied link opens the same view:
+//   ?dates=run&decks=UR&measure=deck&cards=RU&tiers=4&adjust=off&tier=2
+//   &find=bolt&sort=wheel&compare=Black+Lotus&compare=Mox+Ruby&pick=5#compare
+// A choice that has its starting value is left out, and so is the first tab.
+// The starting values are the ones that index.html marks as chosen.
+const MEASURES = ["hand", "deck", "main", "pick"]; // position = the measure's number
+const GROUP_LETTERS = "-WUBRGMCL"; // position = the group's code: M multicolour, C colourless, L lands
+const DECK_LETTERS = "WUBRG";
+const startOption = (select) => ([...select.options].find((option) => option.defaultSelected) ?? select.options[0]).value;
+const startGroups = groupBoxes.filter((box) => box.defaultChecked).map((box) => box.value);
+const START_PICK = comparePick;
+
+// A whole number from `least` to `most`, or `otherwise`.
+function wholeNumber(text, least, most, otherwise) {
+  const number = Number(text);
+  return Number.isInteger(number) && number >= least && number <= most ? number : otherwise;
+}
+
+// Sets every choice from the address. A part that is absent or not valid
+// gives the starting value.
+function readAddress() {
+  const asked = new URLSearchParams(location.search);
+  const el = filters.elements;
+  const choose = (select, value) => {
+    select.value = [...select.options].some((option) => option.value === value) ? value : startOption(select);
+  };
+  choose(el.window, asked.get("dates"));
+  choose(el.measure, String(MEASURES.indexOf(asked.get("measure"))));
+  choose(el.tiers, asked.get("tiers"));
+  el.adjusted.checked = asked.has("adjust") ? asked.get("adjust") !== "off" : el.adjusted.defaultChecked;
+
+  const decks = (asked.get("decks") ?? "").toUpperCase();
+  deckColours = [...DECK_LETTERS].filter((colour) => decks.includes(colour)).slice(0, 2);
+  for (const box of deckBoxes) box.checked = box.value ? deckColours.includes(box.value) : !deckColours.length;
+
+  const cards = (asked.get("cards") ?? "").toUpperCase();
+  const groups = [...cards].map((letter) => GROUP_LETTERS.indexOf(letter)).filter((code) => code > 0).map(String);
+  if (cards === "ALL") chooseGroups(["0"]);
+  else chooseGroups(groups.length ? groups : startGroups);
+
+  onlyTier = wholeNumber(asked.get("tier"), 1, 10, 0);
+  find.value = (asked.get("find") ?? "").slice(0, 80);
+  tableSort = asked.get("sort") === "wheel" ? "wheel" : "rank";
+  comparePick = wholeNumber(asked.get("pick"), 1, 7, START_PICK);
+  // With no card in the address, the list of this browser tab stays.
+  if (asked.has("compare")) {
+    const names = asked.getAll("compare").map((name) => name.trim().slice(0, 150)).filter(Boolean);
+    compared = [...new Set(names)].slice(0, MOST_COMPARED);
+  }
+  addressRead = true;
+}
+
+// Writes the choices into the address, in place of the entry in the history.
+function keepAddress() {
+  if (!addressRead) return;
+  const el = filters.elements;
+  const kept = new URLSearchParams();
+  // A choice of deck colours always covers all runs.
+  if (!deckColours.length && el.window.value !== startOption(el.window)) kept.set("dates", el.window.value);
+  if (deckColours.length) kept.set("decks", [...DECK_LETTERS].filter((colour) => deckColours.includes(colour)).join(""));
+  if (el.measure.value !== startOption(el.measure)) kept.set("measure", MEASURES[Number(el.measure.value)]);
+  const groups = groupBoxes.filter((box) => box.checked).map((box) => box.value);
+  if (groups.join() !== startGroups.join()) kept.set("cards", groups.includes("0") ? "all" : groups.map((code) => GROUP_LETTERS[Number(code)]).join(""));
+  if (el.tiers.value !== startOption(el.tiers)) kept.set("tiers", el.tiers.value);
+  if (el.adjusted.checked !== el.adjusted.defaultChecked) kept.set("adjust", el.adjusted.checked ? "on" : "off");
+  if (onlyTier) kept.set("tier", String(onlyTier));
+  if (find.value.trim()) kept.set("find", find.value.trim());
+  if (tableSort !== "rank") kept.set("sort", tableSort);
+  for (const name of compared) kept.append("compare", name);
+  if (compared.length && comparePick !== START_PICK) kept.set("pick", String(comparePick));
+  const text = kept.toString();
+  const tab = openTabName();
+  history.replaceState(null, "", `${location.pathname}${text ? `?${text}` : ""}${tab === tabs[0].id.slice(4) ? "" : `#${tab}`}`);
+}
+
+// A new tab name typed into the address opens that tab.
+addEventListener("hashchange", () => {
+  const name = location.hash.slice(1) || tabs[0].id.slice(4);
+  if (tabs.some((tab) => tab.id === `tab-${name}`) && name !== openTabName()) openTab(name);
+});
+
+// Read the tab's name first: readAddress lets the page write the address again.
 const wanted = location.hash.slice(1);
+readAddress();
 if (tabs.some((tab) => tab.id === `tab-${wanted}`)) openTab(wanted);
 drawnWidth = views.clientWidth;
 draw();

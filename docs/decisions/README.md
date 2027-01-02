@@ -44,6 +44,7 @@ rejected, and why. [The method notes](../method.md) and
 | [17](0017-wheel-value.md) | Wheel value is the chance to wheel times the win rate above average |
 | [18](0018-wheel-estimate-from-two-live-figures.md) | The chance to wheel uses two figures of the current run: taken at and last seen at |
 | [19](0019-one-tier-alone-and-search-rings.md) | A chart can show one tier alone, and the search rings every card it finds |
+| [20](0020-address-holds-the-choices.md) | The address holds every choice, so a link opens the same view |
 
 ## Format
 
