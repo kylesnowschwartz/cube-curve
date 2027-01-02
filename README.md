@@ -55,7 +55,7 @@ The page has one group of choices and six tabs.
   tier alone. A second press, or Escape, shows every tier again.
 - The address of the page holds every choice: the choices under "Showing",
   the open tab, the search text, the one tier on screen, the order of the
-  Table, the order and the rows of the By deck table,
+  Table, the order, the rows and the marked cards of the By deck table,
   and the cards of the Compare tab. Copy the address to send the view to
   another person.
 - The sun and moon button changes between light and dark mode. Without a

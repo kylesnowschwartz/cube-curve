@@ -935,12 +935,34 @@ function gapCell(gap, clear, title, extra = "") {
 const DECK_SUMS = ["gap", "rate", "decks"];
 let deckSort = "gap";
 let deckUp = false;
-let deckOnly = false; // true: the rows are the cards of the Compare tab
+let deckOnly = false; // true: the rows are the marked cards
+
+// The cards that the reader marked in the By deck table, by name. The list is
+// apart from the cards of the Compare tab, which holds four at most: a table
+// row is small, so this list has no such limit. It lasts as long as the
+// browser tab, and the address holds it.
+const MOST_MARKED = 100; // a guard for the address, far above any use
+let marked = [];
+try {
+  const kept = JSON.parse(sessionStorage.getItem("cube-curve-marked") ?? "[]");
+  if (Array.isArray(kept)) marked = kept.filter((name) => typeof name === "string").slice(0, MOST_MARKED);
+} catch {
+  // Then no card is marked.
+}
+function keepMarked() {
+  try {
+    sessionStorage.setItem("cube-curve-marked", JSON.stringify(marked));
+  } catch {
+    // The list then lasts until the page is closed.
+  }
+  keepAddress();
+}
 function drawDecks() {
   const box = $("bydeck");
   if (!chosen || $("panel-decks").hidden) return;
   $("bydeck-only").checked = deckOnly;
-  $("bydeck-count").textContent = `(${compared.length})`;
+  $("bydeck-count").textContent = `(${marked.length})`;
+  $("bydeck-clear").hidden = marked.length === 0;
   if (!deckData) {
     box.innerHTML = '<p class="compare-empty">No figures for each kind of deck. Run "just fetch" first.</p>';
     return;
@@ -950,18 +972,18 @@ function drawDecks() {
   const text = find.value.trim().toLowerCase();
   const inTable = new Map(Array.from($("table").querySelectorAll("tbody tr[data-name]"), (row) => [row.dataset.name, row.dataset.i]));
   const rows = [];
-  for (const name of deckOnly ? compared : inTable.keys()) {
+  for (const name of deckOnly ? marked : inTable.keys()) {
     const facts = deckFacts(name, inDeck);
     if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: inTable.get(name) ?? null, colors: factsOf(name).colors, facts });
   }
   if (!rows.length) {
-    const said = deckOnly && !compared.length ? "No card is in Compare. Tick the box of a card to add it." : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
+    const said = deckOnly && !marked.length ? "No card is marked. Tick the box of a card to mark it." : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
     box.innerHTML = `<p class="compare-empty">${said}</p>`;
     return;
   }
   // A kind of deck has a column when it holds a real share of one shown card's games.
-  // With a few cards on screen, each kind of deck that counts in a row's figures has a column.
-  const least = rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
+  // With the marked cards or a few cards on screen, each kind of deck that counts in a row's figures has a column.
+  const least = deckOnly || rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
   const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts.cells.some((cell) => cell.deck === deck.key && cell.games >= least * facts.games)));
   if (!DECK_SUMS.includes(deckSort) && !shown.some((deck) => deck.key === deckSort)) deckSort = "gap";
   const cellOf = (facts, key) => facts.cells.find((cell) => cell.deck === key);
@@ -990,9 +1012,9 @@ function drawDecks() {
   let body = "";
   for (const { name, i, colors, facts } of rows) {
     const few = facts.covered < FEW_COVERED;
-    const picked = compared.includes(name);
+    const picked = marked.includes(name);
     body += `<tr${picked ? ' class="picked"' : ""}><th scope="row"${i === null ? "" : ` data-i="${esc(i)}"`} data-name="${esc(name)}">`;
-    body += `<input type="checkbox" class="pick" aria-label="${esc(`Compare ${name}`)}" title="Add to Compare, or remove"${picked ? " checked" : ""}>`;
+    body += `<input type="checkbox" class="pick" aria-label="${esc(`Mark ${name}`)}" title="Mark this card, to see the marked cards together"${picked ? " checked" : ""}>`;
     body += `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, colors)}</svg>`;
     body += i === null ? `<span class="card-name">${esc(name)}</span></th>` : `<button type="button" class="card-name" title="Open this card">${esc(name)}</button></th>`;
     body += `<td class="n">${percent(facts.rate)}</td><td class="n">${percent(facts.decks)}</td>`;
@@ -1061,8 +1083,9 @@ $("bydeck").addEventListener("change", (event) => {
   const box = event.target.closest(".pick");
   if (!box) return;
   const name = box.closest("th").dataset.name;
-  if (box.checked) addCompared(name);
-  else removeCompared(name);
+  marked = marked.filter((other) => other !== name);
+  if (box.checked && marked.length < MOST_MARKED) marked.push(name);
+  keepMarked();
   drawDecks();
 });
 $("bydeck").addEventListener("pointermove", (event) => {
@@ -1073,6 +1096,12 @@ $("bydeck").addEventListener("pointermove", (event) => {
 });
 $("bydeck").addEventListener("pointerleave", () => {
   if (tip.dataset.open !== "deck") hideTip();
+});
+$("bydeck-clear").addEventListener("click", () => {
+  marked = [];
+  deckOnly = false;
+  keepMarked();
+  drawDecks();
 });
 $("bydeck-only").addEventListener("change", (event) => {
   deckOnly = event.target.checked;
@@ -1491,7 +1520,12 @@ function readAddress() {
   const by = asked.get("by") ?? "";
   deckSort = ["rate", "decks"].includes(by) || /^[WUBRG]{1,2}$/.test(by) ? by : "gap";
   deckUp = asked.get("order") === "up";
-  deckOnly = asked.get("rows") === "compared";
+  deckOnly = asked.get("rows") === "marked";
+  // With no marked card in the address, the list of this browser tab stays.
+  if (asked.has("mark")) {
+    const names = asked.getAll("mark").map((name) => name.trim().slice(0, 150)).filter(Boolean);
+    marked = [...new Set(names)].slice(0, MOST_MARKED);
+  }
   comparePick = wholeNumber(asked.get("pick"), 1, 7, START_PICK);
   // With no card in the address, the list of this browser tab stays.
   if (asked.has("compare")) {
@@ -1519,7 +1553,8 @@ function keepAddress() {
   if (tableSort !== "rank") kept.set("sort", tableSort);
   if (deckSort !== "gap") kept.set("by", deckSort);
   if (deckUp) kept.set("order", "up");
-  if (deckOnly) kept.set("rows", "compared");
+  if (deckOnly) kept.set("rows", "marked");
+  for (const name of marked) kept.append("mark", name);
   for (const name of compared) kept.append("compare", name);
   if (compared.length && comparePick !== START_PICK) kept.set("pick", String(comparePick));
   const text = kept.toString();

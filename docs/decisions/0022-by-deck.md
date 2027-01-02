@@ -34,9 +34,12 @@ proposed this subtraction. Kyle asked for the grid form.
 After a design review by the same three advisers, in turn, the tab got these
 parts (2027-01-02):
 
-- A box beside each name adds the card to Compare, and "Compared cards only"
-  makes those cards the rows. Before, a reader could only set two cards
-  side by side when one search text found both.
+- A box beside each name marks the card, and "Marked cards only" makes the
+  marked cards the rows. Before, a reader could only set two cards side by
+  side when one search text found both. The marks are a list of their own,
+  with no limit. At first the box added the card to Compare, which holds
+  four cards because of its wide columns and its four line patterns; a
+  table row has no such limit, and Kyle asked for it to go.
 - Pointing at a name shows the card's picture beside the table, and a press
   on the name opens the hover card. The full hover card covered six rows.
 - The names stay in view when the table moves sideways. The table is as

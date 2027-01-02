@@ -210,11 +210,12 @@
         <p>Each column on the right is one kind of deck: one colour, or a colour pair. Below the colours is the win rate of the average card in that deck. A cell is the card's win rate in that deck minus that average, in points. An empty cell is a deck that does not play the card enough for a figure.</p>
         <p>"Its decks win" is the average of the card's decks, weighted by where its games are. "Against its decks" is the card's win rate in those decks minus that figure. A card near 0 wins as often as the average card of its decks. Read the two together: a card at 0 in the best deck is still in the best deck.</p>
         <p>The figures cover decks of one or two colours, over all runs. "Games covered" is the share of the card's games in those decks; "low" marks a card with less than half. Press a column's name to sort by it, and again for the other order. Point at a cell for its games and its margin.</p>
-        <p>Tick a card's box to add it to Compare. "Compared cards only" keeps those cards as the rows, so you can set cards of different colours side by side. Point at a name for the card's picture, and press the name for its figures.</p>
+        <p>Tick a card's box to mark it. "Marked cards only" keeps the marked cards as the rows, so you can set cards of different colours side by side. Mark as many as you want; the marks are apart from the four cards of the Compare tab, and Shift-click on a name adds a card there. Point at a name for the card's picture, and press the name for its figures.</p>
         <p><a href="guide.html#by-deck">More in the guide</a></p>
       </details>
       <div class="bydeck-bar">
-        <label class="check"><input type="checkbox" id="bydeck-only"> Compared cards only <span id="bydeck-count"></span></label>
+        <label class="check"><input type="checkbox" id="bydeck-only"> Marked cards only <span id="bydeck-count"></span></label>
+        <button type="button" id="bydeck-clear" class="compare-remove" hidden>Clear marks</button>
         <p id="bydeck-note"></p>
       </div>
       <div id="bydeck" class="scroll"></div>
