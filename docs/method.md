@@ -180,24 +180,26 @@ average card of that deck. The By deck tab takes the decks out.
 - More cells are below the average than above it. One cause is that a card
   with many games counts more in the average of its deck, and the cards
   with many games are the better cards.
-- A box beside each name marks the card. "Marked cards only" makes the
-  marked cards the rows, whatever the Cards choice. A marked card with too
-  few games for the chosen win rate keeps its row, with no figures. The marks have no limit
-  and are apart from the four cards of the Compare tab; Shift-click on a
+- "Add a card", or the box beside a name, puts a card among the reader's
+  cards. Those are the first rows, under "Your cards", whatever the Cards
+  choice; the cards of the Cards choice follow under "Other cards". "Hide
+  the other cards" leaves the reader's cards only. One of the reader's cards
+  with too few games for the chosen win rate keeps its row, with no figures.
+  The list has no limit and is apart from the four cards of the Compare
+  tab; Shift-click on a
   name adds the card there. The hover card of a marked card outside the
   Cards choice gives its rank among every card. Pointing at
   a name shows the card's picture beside the table, and a press on the name
   opens the hover card under the row: the full hover card would cover the
   rows that the reader compares.
-- A search in this tab looks through every card, whatever the Cards choice.
-  With "Marked cards only", the found cards are rows beside the marked
-  cards, so a reader can tick a found card and see it with the others.
+- The tab has one box for names, "Add a card", which looks through every
+  card. "Find a card" is hidden here, as in the Compare tab.
 - The rows come from `by-deck.json` alone, so the Dates and Decks choices do
   not change them. A card that the chosen file does not have, such as a card
   that no deck of the chosen colours played, still has its row; its hover
   card then has the picture and the By deck figures only.
-- An order by a kind of deck stays chosen when a search or a Cards choice
-  takes that column away. The table is then in its first order, and goes back
+- An order by a kind of deck stays chosen when a Cards choice takes that
+  column away. The table is then in its first order, and goes back
   to the chosen order when the column comes back.
 - The rates are not adjusted for sample size. The margin does that job here:
   a cell from few games has a wide margin, a grey figure and a weak colour.

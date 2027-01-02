@@ -279,6 +279,8 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 .bydeck-table thead .groups th { top: 0; height: 24px; box-sizing: border-box; padding: 5px 10px; line-height: 14px; text-align: left; white-space: nowrap; border-bottom: 0; }
 .bydeck-table thead .cols th { top: 24px; }
 .bydeck-table thead .cols th.n { min-width: 56px; }
+/* A column's name breaks only where its text says. */
+.bydeck-table thead .cols .sort { white-space: nowrap; }
 /* The names stay in view when the table moves sideways. */
 .bydeck-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); }
 .bydeck-table thead th:first-child { z-index: 3; }
@@ -291,6 +293,9 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 .bydeck-table button.card-name:hover, .bydeck-table th.hot .card-name { text-decoration: underline; }
 .bydeck-table button.card-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bydeck-table tr.picked .card-name { font-weight: 700; }
+/* The heading of a part of the rows: the reader's cards, then the other cards. */
+.bydeck-table tr.part th { position: sticky; left: 0; top: auto; z-index: 1; padding-top: 12px; text-align: left; color: var(--ink-2); font-size: 12px; font-weight: 500; border-bottom-color: var(--axis); }
+.bydeck-bar .find { margin-left: 0; }
 .bydeck-table th.deck .sort { text-decoration: none; }
 .bydeck-table th.deck .sw { display: block; margin: 0 0 2px auto; }
 .bydeck-table th.deck .letters { color: var(--ink); }
@@ -527,7 +532,8 @@ html[data-theme="dark"] .theme .sun { display: block; }
 tbody tr.unranked td { color: var(--ink-2); }
 
 /* The Compare tab has its own "Add a card" box. */
-.views[data-tab="compare"] .viewbar .find, .views[data-tab="compare"] #find-note { display: none; }
+.views[data-tab="compare"] .viewbar .find, .views[data-tab="compare"] #find-note,
+.views[data-tab="decks"] .viewbar .find, .views[data-tab="decks"] #find-note { display: none; }
 .compare-charts svg .band { fill: var(--wash); }
 .compare-name .sw { margin-right: 5px; vertical-align: -1px; }
 

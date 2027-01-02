@@ -105,3 +105,10 @@ parts (2027-01-02):
   has a colour, from 12% to 75% over 4 points, and the weight of the figure
   carries the certainty. A gap inside the margin has a weak colour, at most
   28%, so that a large gap from few games does not look like a finding.
+- The first builds had three controls that changed each other: the Cards
+  choice gave the rows, "Find a card" filtered them, and "Marked cards only"
+  changed what both did. Kyle marked a card of another colour and could not
+  see it beside the others. Now the tab has its own "Add a card" box, the
+  reader's cards are the first rows whatever the Cards choice, and "Find a
+  card" is hidden here so that the page never shows two boxes for names.
+  "Marked cards only" is now "Hide the other cards".

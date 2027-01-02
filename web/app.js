@@ -1024,13 +1024,6 @@ function knownMarked() {
 const GROUP_CODES = { W: 1, U: 2, B: 3, R: 4, G: 5, Multi: 6, Colorless: 7, Land: 8 };
 const inChosenGroups = (group) => chosen.group === 0 || Math.floor(chosen.group / 2 ** (GROUP_CODES[group] ?? 0)) % 2 === 1;
 
-// What the search found in the By deck table. The table has its own rows, so
-// the count of the Table tab is not correct here.
-function deckFindNote(count) {
-  if (!find.value.trim()) return;
-  $("find-note").textContent = count === 0 ? "No card of that name in this table" : count === 1 ? "1 card" : `${count} cards`;
-}
-
 // The rows are the cards of by-deck.json in the chosen Cards groups, or the
 // marked cards. The Dates and Decks choices do not change them: the loaded
 // file gives only the number of a card, for its hover card.
@@ -1038,8 +1031,12 @@ function drawDecks() {
   const box = $("bydeck");
   if (!chosen || $("panel-decks").hidden) return;
   if (deckData) knownMarked();
+  // With none of the reader's cards, there is nothing to hide the others for.
+  if (!marked.length) deckOnly = false;
   $("bydeck-only").checked = deckOnly;
-  $("bydeck-count").textContent = `(${marked.length})`;
+  $("bydeck-only").disabled = marked.length === 0;
+  const listed = $("bydeck-names");
+  if (deckData && !listed.childElementCount) listed.replaceChildren(...Array.from(deckData.cards.keys(), (name) => new Option(name)));
   $("bydeck-clear").hidden = marked.length === 0;
   if (!deckData) {
     box.innerHTML = '<p class="compare-empty">No figures for each kind of deck. Run "just fetch" first.</p>';
@@ -1047,37 +1044,33 @@ function drawDecks() {
   }
   const inDeck = chosen.measure === 1;
   $("bydeck-note").innerHTML = `<strong>All runs</strong> to ${esc(deckData.end)}, whatever the Dates and Decks choices. Win rate with the card ${inDeck ? "in the deck" : "in hand"}, not adjusted for sample size.`;
-  const text = find.value.trim().toLowerCase();
   const inFile = new Map((files.get(loaded)?.cards ?? []).map((card, at) => [card.name, String(at)]));
-  // A search looks through every card, whatever the Cards choice: the reader
-  // looks for a card to mark, often of another colour. With "Marked cards
-  // only", the found cards are rows beside the marked ones, so the reader can
-  // tick one and see it with the others.
-  const found = text ? [...deckData.cards.keys()].filter((name) => name.toLowerCase().includes(text)) : [];
-  const names = deckOnly ? [...marked, ...found.filter((name) => !marked.includes(name))] : text ? found : deckData.cards.keys();
-  const rows = [];
-  let count = 0;
-  for (const name of names) {
+  // The reader's cards are the first rows, whatever the Cards choice. The
+  // other rows are the cards of the Cards choice. "Find a card" is hidden in
+  // this tab: "Add a card" is its one box for names.
+  const row = (name, mine) => {
     const card = deckData.cards.get(name);
-    const isMarked = deckOnly && marked.includes(name);
-    if (!text && !deckOnly && !inChosenGroups(card.group)) continue;
-    const facts = deckFacts(name, inDeck);
-    // A marked card stays as a row when it has no figure for this win rate.
-    if (!facts && !isMarked) continue;
-    if (text && name.toLowerCase().includes(text)) count += 1;
     // A card that the loaded file does not have takes a number that no row of the Table has.
-    rows.push({ name, i: inFile.get(name) ?? `name:${name}`, colors: card.colors, facts });
+    return { name, mine, i: inFile.get(name) ?? `name:${name}`, colors: card.colors, facts: deckFacts(name, inDeck) };
+  };
+  // One of the reader's cards stays as a row when it has no figure for this win rate.
+  const rows = marked.map((name) => row(name, true));
+  if (!deckOnly) {
+    for (const [name, card] of deckData.cards) {
+      if (marked.includes(name) || !inChosenGroups(card.group)) continue;
+      const other = row(name, false);
+      if (!other.facts) continue;
+      rows.push(other);
+    }
   }
-  deckFindNote(count);
   if (!rows.length) {
-    const said = deckOnly && !marked.length ? 'No card is marked. Clear "Marked cards only", then tick the box of a card to mark it.' : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
-    box.innerHTML = `<p class="compare-empty">${said}</p>`;
+    box.innerHTML = '<p class="compare-empty">No card in this view has figures for a kind of deck.</p>';
     return;
   }
   // A kind of deck has a column when it holds a real share of one shown card's games.
-  // With the marked cards or a few cards on screen, each kind of deck that counts in a row's figures has a column.
-  const least = (deckOnly && !text) || rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
-  const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts?.cells.some((cell) => cell.deck === deck.key && cell.games >= least * facts.games)));
+  // For the reader's cards, and for a few cards on screen, each kind of deck that counts in a row's figures has a column.
+  const few = rows.length <= MOST_COMPARED;
+  const shown = deckData.decks.filter((deck) => rows.some(({ mine, facts }) => facts?.cells.some((cell) => cell.deck === deck.key && cell.games >= (mine || few ? 0 : SHOWN_SHARE) * facts.games)));
   // The order that the reader chose stays when its column is not on screen;
   // the table is then in its first order until the column comes back.
   const known = DECK_SUMS.includes(deckSort) || shown.some((deck) => deck.key === deckSort);
@@ -1091,7 +1084,7 @@ function drawDecks() {
     const x = order(a.facts);
     const y = order(b.facts);
     const byValue = x === undefined || y === undefined ? (x === undefined) - (y === undefined) : up ? x - y : y - x;
-    return byValue || a.name.localeCompare(b.name);
+    return b.mine - a.mine || byValue || a.name.localeCompare(b.name);
   });
 
   const sort = (key, label, title) => `<button type="button" class="sort${by === key ? ` on${up ? " up" : ""}` : ""}" data-by="${key}" title="${esc(title)}">${label}</button>`;
@@ -1109,11 +1102,17 @@ function drawDecks() {
   });
   head += "</tr>";
 
-  let body = "";
-  for (const { name, i, colors, facts } of rows) {
-    const picked = marked.includes(name);
+  // The reader's cards and the other cards are two parts, each with a heading when both are on screen.
+  const part = (label) => `<tr class="part"><th scope="colgroup" colspan="${5 + shown.length}">${label}</th></tr>`;
+  let body = marked.length ? part(`Your cards (${marked.length})`) : "";
+  let inOthers = false;
+  for (const { name, mine: picked, i, colors, facts } of rows) {
+    if (marked.length && !picked && !inOthers) {
+      body += part("Other cards");
+      inOthers = true;
+    }
     body += `<tr${picked ? ' class="picked"' : ""}><th scope="row" data-i="${esc(i)}" data-name="${esc(name)}">`;
-    body += `<input type="checkbox" class="pick" aria-label="${esc(`Mark ${name}`)}" title="Mark this card, to see the marked cards together"${picked ? " checked" : ""}>`;
+    body += `<input type="checkbox" class="pick" aria-label="${esc(`Keep ${name} at the top`)}" title="Keep this card at the top, with your other cards"${picked ? " checked" : ""}>`;
     body += `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, colors)}</svg>`;
     body += `<button type="button" class="card-name" title="${esc(`${name}: open this card`)}">${esc(name)}</button></th>`;
     if (!facts) {
@@ -1143,7 +1142,7 @@ function drawDecks() {
   const heldName = held?.closest("th[data-name]")?.dataset.name;
   const again = !held ? "" : held.matches(".sort") ? `.sort[data-by="${CSS.escape(held.dataset.by)}"]` : heldName === undefined ? "" : `th[data-name="${CSS.escape(heldName)}"] ${held.matches(".pick") ? ".pick" : ".card-name"}`;
   box.innerHTML = `<table class="bydeck-table">${groups}<thead>${head}</thead><tbody>${body}</tbody></table>`;
-  if (held) (again && box.querySelector(again) || $("bydeck-only")).focus({ preventScroll: true });
+  if (held) (again && box.querySelector(again) || deckAdd).focus({ preventScroll: true });
 }
 
 // The Table's row of a card, which has the figures for the hover card. A
@@ -1247,12 +1246,37 @@ $("bydeck").addEventListener("pointermove", (event) => {
 $("bydeck").addEventListener("pointerleave", () => {
   if (tip.dataset.open !== "deck") hideTip();
 });
+// "Add a card": a name from the list adds the card at once; Enter adds the
+// one card that the typed text matches. The box looks through every card.
+const deckAdd = $("bydeck-add");
+function addToDecks(onlyExact) {
+  const text = deckAdd.value.trim().toLowerCase();
+  if (!text || !deckData) return;
+  const names = [...deckData.cards.keys()];
+  const exact = names.find((name) => name.toLowerCase() === text);
+  const partial = names.filter((name) => name.toLowerCase().includes(text));
+  const name = exact ?? (!onlyExact && partial.length === 1 ? partial[0] : null);
+  const note = $("bydeck-add-note");
+  if (name) {
+    deckAdd.value = "";
+    note.textContent = marked.includes(name) ? `${name} is already at the top` : marked.length >= MOST_MARKED ? "The list is full. Remove a card first." : "";
+    if (!marked.includes(name) && marked.length < MOST_MARKED) marked.push(name);
+    keepMarked();
+    drawDecks();
+  } else if (!onlyExact) {
+    note.textContent = partial.length ? `${partial.length} cards match` : "No card of that name";
+  }
+}
+deckAdd.addEventListener("input", () => addToDecks(true));
+deckAdd.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") addToDecks(false);
+});
 $("bydeck-clear").addEventListener("click", () => {
   marked = [];
   deckOnly = false;
   keepMarked();
   drawDecks();
-  $("bydeck-only").focus();
+  deckAdd.focus();
 });
 $("bydeck-only").addEventListener("change", (event) => {
   deckOnly = event.target.checked;
