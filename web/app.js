@@ -247,7 +247,8 @@ function fillTip(row) {
   // The card against the average of the decks that play it, over all runs.
   const byDeck = deckFacts(d.name, chosen.measure === 1);
   if (byDeck) {
-    add("Its decks win", `${percent(byDeck.decks)}, all runs`);
+    add("In its decks", `${percent(byDeck.rate)}, all runs`);
+    add("Its decks win", percent(byDeck.decks));
     add("Against its decks", `${signed(byDeck.gap)} points${byDeck.clear ? "" : ", inside the margin"}`);
   }
   if (alike !== null && hot === d.i) add("Not clearly different", `${alike} card${alike === 1 ? "" : "s"}`);
@@ -754,6 +755,8 @@ function compareTable(cards, pick) {
     return `<tr><th scope="row">${title}</th>${cells}</tr>`;
   };
   const value = (key) => (card) => (has(card[key]) ? card[key].value : null);
+  const inDeck = chosen.measure === 1;
+  const byDeck = (card) => deckFacts(card.name, inDeck);
   let head = '<tr><td></td>';
   cards.forEach((card, i) => {
     const dash = DASHES[i];
@@ -767,8 +770,10 @@ function compareTable(cards, pick) {
     row("Win rate in hand", value("hand"), (card) => `${percent(card.hand.value)}<span class="sub2">${percent(card.hand.low)} to ${percent(card.hand.high)}</span>`, 1),
     row("Rank, all cards", (card) => (has(card.hand) ? card.hand.rank : null), (card) => `${card.hand.rank} of ${card.hand.count}<span class="sub2">tier ${card.hand.tier}</span>`, -1),
     row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
-    row("Its decks win, all runs", (card) => deckFacts(card.name, false)?.decks ?? null, (card, decks) => `${percent(decks)}<span class="sub2">${percent(deckFacts(card.name, false).covered, 0)} of its games</span>`),
-    row("Against its decks", (card) => deckFacts(card.name, false)?.gap ?? null, (card, gap) => `${signed(gap)} points<span class="sub2">${deckFacts(card.name, false).clear ? "outside" : "inside"} the margin of ${points(deckFacts(card.name, false).margin)}</span>`, 1),
+    // The three figures of the By deck tab, on the chosen win rate: the third is the first minus the second.
+    row(`In its decks, all runs<span class="sub2">win rate ${inDeck ? "in deck" : "in hand"}</span>`, (card) => byDeck(card)?.rate ?? null, (card, rate) => `${percent(rate)}<span class="sub2">${percent(byDeck(card).covered, 0)} of its games</span>`),
+    row("Its decks win", (card) => byDeck(card)?.decks ?? null, (card, decks) => percent(decks)),
+    row("Against its decks", (card) => byDeck(card)?.gap ?? null, (card, gap) => `${signed(gap)} points<span class="sub2">${byDeck(card).clear ? "outside" : "inside"} the margin of ${points(byDeck(card).margin)}</span>`, 1),
     row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
     row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
     row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => esc(wheelPercent(chance)), 1),
@@ -944,7 +949,9 @@ function drawDecks() {
     return;
   }
   // A kind of deck has a column when it holds a real share of one shown card's games.
-  const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts.cells.some((cell) => cell.deck === deck.key && cell.games >= SHOWN_SHARE * facts.games)));
+  // With a few cards on screen, each kind of deck that counts in a row's figures has a column.
+  const least = rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
+  const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts.cells.some((cell) => cell.deck === deck.key && cell.games >= least * facts.games)));
   if (!["gap", "rate", "decks"].includes(deckSort) && !shown.some((deck) => deck.key === deckSort)) deckSort = "gap";
   const cellOf = (facts, key) => facts.cells.find((cell) => cell.deck === key);
   const order = (facts) => (["gap", "rate", "decks"].includes(deckSort) ? facts[deckSort] : (cellOf(facts, deckSort)?.gap ?? -Infinity));

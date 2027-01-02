@@ -158,7 +158,9 @@ average card of that deck. The By deck tab takes the decks out.
   each colour pair, over all runs. `scripts/live.py` writes the games and
   wins of each card in each kind to `web/data/by-deck.json`.
 - A cell needs 200 games of the card in that kind of deck. A kind of deck has
-  a column when it holds a tenth of the games of one card on screen.
+  a column when it holds a tenth of the games of one card on screen. With
+  four cards or fewer on screen, each kind of deck that counts in a row's
+  figures has a column.
 - A tint marks a gap that is outside the 9-in-10 margin of the card's rate
   (1.645 standard errors). The tint is stronger for a larger gap, up to 5
   points. A figure with no tint is inside the margin.
@@ -170,8 +172,8 @@ average card of that deck. The By deck tab takes the decks out.
   one half, the page marks the figures.
 - The measure is the win rate in hand, or the win rate in deck when that is
   the chosen measure. The Dates and Decks choices do not change this tab.
-- The hover card and the Compare tab show "Its decks win" and "Against its
-  decks" for each card.
+- The hover card and the Compare tab show the three figures of the row for
+  each card, on the same measure as this tab.
 - A card that makes its deck good counts against itself: its own wins raise
   the average that it is set against. The figures cannot show this.
 
