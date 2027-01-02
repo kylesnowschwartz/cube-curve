@@ -39,8 +39,9 @@ export class Charts {
 
   /**
    * One part of the page as text, for the reader's choices.
-   * @param {{measure: number, group: number, tiers: number, adjusted: boolean, width: number, card?: number}} options
-   *   `card` is the card's position in the data file, for the wheel and facts parts
+   * @param {{measure: number, group: number, tiers: number, adjusted: boolean, width: number, card?: number, tier?: number}} options
+   *   `card` is the card's position in the data file, for the wheel and facts parts;
+   *   `tier` is the number of the one tier that the spread and rank charts show, 0 for all
    * @param {number} part one of PARTS
    */
   render(options, part) {
@@ -51,7 +52,7 @@ export class Charts {
       const answer = this.#e.cc_render(
         this.#data.at, this.#data.size,
         options.measure, options.group, options.tiers, options.adjusted ? 1 : 0, Math.round(options.width),
-        part, options.card ?? 0, this.#out.at, this.#out.size,
+        part, options.card ?? 0, options.tier ?? 0, this.#out.at, this.#out.size,
       ) >>> 0;
       if (answer === 0) throw new Error("cubecurve: the data file is not a card snapshot");
       const length = answer - 1;

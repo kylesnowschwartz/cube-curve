@@ -48,7 +48,10 @@ The page has one group of choices and five tabs.
 - Dates: last week, last two weeks, the whole latest run, the last two runs, or
   all runs. A longer choice has more games for each card, and it mixes in
   games from earlier card lists.
-- "Find a card" marks a card by name in the open tab.
+- "Find a card" draws a ring around each card whose name holds the typed
+  text. The hover card of a single found card has a close button.
+- A press on a tier's name at the top of the Spread or Rank chart shows that
+  tier alone. A second press, or Escape, shows every tier again.
 - The sun and moon button changes between light and dark mode. Without a
   press, the page follows the system setting.
 - The magnifying glass on a chart opens it in a popup. There the wheel or the

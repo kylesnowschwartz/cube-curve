@@ -154,8 +154,10 @@
         <p>One dot for each card. Dots that sit together are cards of about the same strength. The bell curve has the same average and spread as the cards.</p>
         <p>A solid line is a clear step down between tiers. At a dotted line, the two cards beside it are closer than the uncertainty about them, so more games could swap them.</p>
         <p>Point at a card: the cards that fade are clearly different from it. The cards that stay bright are inside the margin of doubt, so the data does not separate them from it.</p>
+        <p>Press a tier's name at the top to see that tier alone, with the chart stretched to fit it. Press the name again, or Escape, for all tiers.</p>
         <p><a href="guide.html#spread">More in the guide</a></p>
       </details>
+      <p class="only-tier" hidden><span></span> <button type="button" class="compare-remove">Show all tiers</button></p>
       <div id="spread" class="plot"></div>
     </section>
 
@@ -171,8 +173,10 @@
         <p>The cards in rank order. A steep part is a big step between neighbours; a flat part is a group of similar cards. The thin line through a dot is the range that holds the card's true value 9 times in 10.</p>
         <p>A solid line is a clear step down between tiers. At a dotted line, the two cards beside it are closer than the uncertainty about them, so more games could swap them.</p>
         <p>Point at a card: the cards that fade are clearly different from it. The cards that stay bright are inside the margin of doubt, so the data does not separate them from it.</p>
+        <p>Press a tier's name at the top to see that tier alone, with more of its cards named. Press the name again, or Escape, for all tiers.</p>
         <p><a href="guide.html#rank">More in the guide</a></p>
       </details>
+      <p class="only-tier" hidden><span></span> <button type="button" class="compare-remove">Show all tiers</button></p>
       <div id="rank" class="plot"></div>
     </section>
 
@@ -236,6 +240,7 @@
 </main>
 
 <aside id="tip" class="tip viz-root" hidden>
+  <button type="button" class="tip-close" aria-label="Close this card" title="Close">×</button>
   <img alt="" width="200" height="279">
   <div class="tip-text">
     <strong class="tip-name"></strong>

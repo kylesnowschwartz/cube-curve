@@ -287,3 +287,24 @@ test "the table has a wheel value for the win rates only" {
     let by_pick = red(.PickPosition)
     assert !table(snap, by_pick, build(snap, by_pick)).contains("data-wheel=")
 }
+
+test "a chart of one tier holds that tier's cards, and keeps its number and ranks" {
+    let snap = sample()
+    let o = Options { measure: .HandWinRate, group: 16, tiers: 3 }
+    let v = build(snap, o)
+    let second = only_tier(v, 2)
+    let size = v.tier_starts[2] - v.tier_starts[1]
+    assert second.one_tier
+    assert second.marks.len() == size
+    assert second.marks[0].card == v.marks[v.tier_starts[1]].card
+    assert second.cards_above == v.tier_starts[1]
+    let chart = rank_chart(snap, o, second)
+    assert chart.contains("Tier 2 only")
+    assert chart.contains("data-tier=\"0\"")
+    assert !chart.contains("Tier 1")
+    assert rank_chart(snap, o, v).contains("data-tier=\"2\"")
+    assert spread_chart(snap, o, second).contains("Tier 2 only")
+    // A tier that the view does not have leaves the view whole.
+    assert only_tier(v, 9).marks.len() == v.marks.len()
+    assert only_tier(v, 0).marks.len() == v.marks.len()
+}

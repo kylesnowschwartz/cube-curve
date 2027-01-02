@@ -57,6 +57,12 @@ pub struct View {
     typical_range: f64,
     /// Cards of the chosen group with too few samples to chart.
     left_out: Vec<u64>,
+    /// True when the view holds the cards of one tier of a larger view.
+    one_tier: bool = false,
+    /// How many tiers and how many cards of the larger view are better than
+    /// these cards, so a chart of one tier keeps its number and its ranks.
+    tiers_above: u64 = 0,
+    cards_above: u64 = 0,
 }
 
 /// The width of a 9-in-10 range in standard deviations, each side.
@@ -149,6 +155,37 @@ pub fn build(snap: cubecurve.cards.Snapshot, o: Options) -> View {
         between,
         typical_range: if count > 0 { range_total / count.to_f64() } else { 0.0 },
         left_out,
+    }
+}
+
+/// The cards of one tier of `v` as a view of their own, for a chart that
+/// shows that tier alone. `tier` counts from 1. The average stays that of
+/// the whole view. With 0, or a tier that `v` does not have, returns `v`.
+pub fn only_tier(v: View, tier: u64) -> View {
+    if tier == 0 || tier > v.tier_starts.len() { return v.clone() }
+    let t = tier - 1
+    let from = v.tier_starts[t]
+    let to = if tier < v.tier_starts.len() { v.tier_starts[tier] } else { v.marks.len() }
+    let marks: Vec<Mark> = Vec.with_capacity(to - from)
+    let values: Vec<f64> = Vec.with_capacity(to - from)
+    for i in from..to {
+        marks.push(v.marks[i])
+        values.push(v.marks[i].value)
+    }
+    let tier_starts: Vec<u64> = [0]
+    let firm: Vec<bool> = [true]
+    let left_out: Vec<u64> = []
+    View {
+        marks,
+        tier_starts,
+        firm,
+        center: v.center,
+        between: cubecurve.stats.spread(values),
+        typical_range: v.typical_range,
+        left_out,
+        one_tier: true,
+        tiers_above: t,
+        cards_above: from,
     }
 }
 
@@ -484,7 +521,12 @@ priv fn dot(mut s: str, class: str, x: f64, y: f64, r: f64, c: cubecurve.cards.C
 /// holds the pixel where each tier starts, then where the last one ends. The
 /// line down from a tier's start is solid for a clear step and dashed for a
 /// soft one (`firm`).
-priv fn tier_strip(mut s: str, edges: [f64], firm: [bool], top: f64, bottom: f64) {
+///
+/// Each tier has an unseen button over its name, which the page uses to show
+/// that tier alone. `data-tier` is the tier's number. In a view of one tier
+/// (`v.one_tier`) the button carries 0, which asks for every tier again.
+priv fn tier_strip(mut s: str, v: View, edges: [f64], top: f64, bottom: f64) {
+    let firm = v.firm
     let tiers = firm.len()
     for t in 0..tiers {
         let a = std.f64.min(edges[t], edges[t + 1])
@@ -496,8 +538,17 @@ priv fn tier_strip(mut s: str, edges: [f64], firm: [bool], top: f64, bottom: f64
         s.push("\" width=\"")
         num(mut s, std.f64.max(0.5, b - a - 2.0), 1)
         s.push("\" height=\"3\" rx=\"1.5\"/>")
-        let name = if b - a >= 46.0 { "Tier ${t + 1}" } else if b - a >= 12.0 { "${t + 1}" } else { "" }
+        let number = v.tiers_above + t + 1
+        let name = if v.one_tier { "Tier $number only" } else if b - a >= 46.0 { "Tier $number" } else if b - a >= 12.0 { "$number" } else { "" }
         if !name.is_empty() { text(mut s, "tier mid", (a + b) / 2.0, top + 11.0, name) }
+        let does = if v.one_tier { "Show all tiers" } else { "Show only tier $number" }
+        s.push("<rect class=\"tier-hit\" role=\"button\" tabindex=\"0\" aria-label=\"$does\" data-tier=\"${if v.one_tier { 0 } else { number }}\" x=\"")
+        num(mut s, a, 1)
+        s.push("\" y=\"")
+        num(mut s, top, 1)
+        s.push("\" width=\"")
+        num(mut s, std.f64.max(0.5, b - a), 1)
+        s.push("\" height=\"20\"><title>$does</title></rect>")
         if t > 0 { line(mut s, if firm[t] { "cut" } else { "cut soft" }, edges[t], top + 16.0, edges[t], bottom) }
     }
 }
@@ -558,7 +609,7 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
         edges.push((sc.at(v.marks[at - 1].value) + sc.at(v.marks[at].value)) / 2.0)
     }
     edges.push(left)
-    tier_strip(mut s, edges, v.firm, 0.0, axis_y)
+    tier_strip(mut s, v, edges, 0.0, axis_y)
 
     // Density curve, and the bell curve with the same average and spread.
     let values: Vec<f64> = Vec.with_capacity(n)
@@ -573,7 +624,8 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
         let bells: Vec<f64> = Vec.with_capacity(steps + 1)
         for k in 0..=steps {
             let at = lo - pad + (hi - lo + 2.0 * pad) * k.to_f64() / steps.to_f64()
-            let b = cubecurve.stats.bell(at, v.center, v.between)
+            // The bell curve describes the whole view, so one tier has none.
+            let b = if v.one_tier { 0.0 } else { cubecurve.stats.bell(at, v.center, v.between) }
             bells.push(b)
             peak = std.f64.max(peak, std.f64.max(b, dense[k]))
         }
@@ -600,17 +652,20 @@ pub fn spread_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str 
         num(mut s, sc.at(lo - pad), 1)
         s.push(",")
         num(mut s, curve_base, 1)
-        s.push("Z\"/><path class=\"curve\" d=\"$outline\"/><path class=\"ref\" d=\"$fit\"/>")
+        s.push("Z\"/><path class=\"curve\" d=\"$outline\"/>")
+        if !v.one_tier { s.push("<path class=\"ref\" d=\"$fit\"/>") }
     }
     line(mut s, "axis", left, curve_base, right, curve_base)
 
-    // The average.
-    let cx = sc.at(v.center)
-    line(mut s, "ref", cx, curve_top - 8.0, cx, dots_base + r)
-    let average = "average "
-    show_value(mut average, m, v.center)
-    let on_right = cx < w / 2.0
-    text(mut s, if on_right { "note" } else { "note end" }, if on_right { cx + 5.0 } else { cx - 5.0 }, curve_top - 10.0, average)
+    // The average, where it is inside the chart: one tier can be far from it.
+    if v.center >= lo - pad && v.center <= hi + pad {
+        let cx = sc.at(v.center)
+        line(mut s, "ref", cx, curve_top - 8.0, cx, dots_base + r)
+        let average = "average "
+        show_value(mut average, m, v.center)
+        let on_right = cx < w / 2.0
+        text(mut s, if on_right { "note" } else { "note end" }, if on_right { cx + 5.0 } else { cx - 5.0 }, curve_top - 10.0, average)
+    }
 
     // Dots, then larger unseen circles that catch the pointer.
     for k in 0..n {
@@ -704,14 +759,16 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let edges: Vec<f64> = Vec.with_capacity(tiers + 1)
     for t in 0..tiers { edges.push(left + step * v.tier_starts[t].to_f64()) }
     edges.push(right)
-    tier_strip(mut s, edges, v.firm, 0.0, bottom)
+    tier_strip(mut s, v, edges, 0.0, bottom)
 
-    // The average.
-    let cy = sc.at(v.center)
-    line(mut s, "ref", left, cy, right, cy)
-    let average = "average "
-    show_value(mut average, m, v.center)
-    text(mut s, "note end", right, cy - 6.0, average)
+    // The average, where it is inside the chart: one tier can be far from it.
+    if v.center >= lo - pad && v.center <= hi + pad {
+        let cy = sc.at(v.center)
+        line(mut s, "ref", left, cy, right, cy)
+        let average = "average "
+        show_value(mut average, m, v.center)
+        text(mut s, "note end", right, cy - 6.0, average)
+    }
 
     // Ranges, then dots.
     let ringed = step >= 9.5
@@ -729,11 +786,17 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
         dot(mut s, if ringed { "dot" } else { "dot bare" }, x, sc.at(mark.value), radius, snap.cards[mark.card], mark.card)
     }
 
-    // The first card of each tier, by name.
+    // The first card of each tier, by name. A chart of one tier has room
+    // for more names: every card whose name does not cover the name before it.
+    let named: Vec<u64> = []
+    if v.one_tier {
+        for i in 0..n { named.push(i) }
+    } else {
+        for t in 0..tiers { named.push(v.tier_starts[t]) }
+    }
     let last_x: f64 = -1000.0
     let last_y: f64 = -1000.0
-    for t in 0..tiers {
-        let i = v.tier_starts[t]
+    for i in named {
         let mark = v.marks[i]
         let name = snap.cards[mark.card].name
         let x = left + step * (i.to_f64() + 0.5)
@@ -753,7 +816,7 @@ pub fn rank_chart(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
     let every = std.num.max(1, cubecurve.stats.tick_step(n.to_f64(), std.num.max(2, (w / 110.0).to_u64())).to_u64())
     let rank: u64 = 1
     while rank <= n {
-        text(mut s, "tick mid", left + step * (rank.to_f64() - 0.5), bottom + 17.0, "$rank")
+        text(mut s, "tick mid", left + step * (rank.to_f64() - 0.5), bottom + 17.0, "${rank + v.cards_above}")
         rank = if rank == 1 && every > 1 { every } else { rank + every }
     }
     text(mut s, "title mid", (left + right) / 2.0, bottom + 36.0, "Rank, best first")

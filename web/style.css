@@ -243,7 +243,15 @@ svg .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 th .sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 th .sort.on::after { content: " ▾"; }
 th .sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-svg .dot.hot .edge, svg .dot.found .edge { stroke: var(--hot); stroke-width: 2.5; }
+svg .dot.hot .edge { stroke: var(--hot); stroke-width: 2.5; }
+/* A card that the search found: a ring around its dot, whatever the dot's size. */
+svg .found-ring { fill: none; stroke: var(--hot); stroke-width: 2; }
+/* The unseen button over a tier's name. */
+svg .tier-hit { fill: var(--ink); fill-opacity: 0; cursor: pointer; }
+svg .tier-hit:hover { fill-opacity: 0.08; }
+svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+.only-tier { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 13px; }
+.only-tier[hidden] { display: none; }
 .finding svg .dot:not(.found):not(.hot), .finding svg .range { opacity: 0.18; }
 .finding svg text.name { opacity: 0.25; }
 
@@ -264,6 +272,17 @@ svg.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; ve
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); padding: 10px;
 }
 .tip[hidden] { display: none; }
+/* The card that the search found stays up, so it takes a button that closes it. */
+.tip.pinned { pointer-events: auto; }
+.tip-close {
+  display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0;
+  font: 18px/1 system-ui, sans-serif; color: var(--ink-2); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 50%; cursor: pointer;
+}
+.tip.pinned .tip-close { display: block; }
+.tip.pinned .tip-name { padding-right: 26px; }
+.tip-close:hover { color: var(--ink); border-color: var(--ink-2); }
+.tip-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .tip img { display: block; flex: none; width: 200px; height: 279px; border-radius: 9px; background: var(--wash); }
 .tip img.missing { display: none; }
 .tip-text { display: grid; gap: 1px; width: 236px; font-size: 12px; }

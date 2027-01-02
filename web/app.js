@@ -49,8 +49,17 @@ function choices() {
     group: form.getAll("group").reduce((sum, code) => sum + (code === "0" ? 0 : 2 ** Number(code)), 0),
     tiers: Number(form.get("tiers")),
     adjusted: form.get("adjusted") === "on",
+    tier: onlyTier,
     width: Math.max(320, Math.floor(panel.querySelector(".plot, .scroll").clientWidth)),
   };
+}
+
+// The one tier that the Spread and Rank charts show, from 1; 0 shows every
+// tier. The Table and the figures at the top stay on every tier.
+let onlyTier = 0;
+function showOnlyTier(tier) {
+  onlyTier = tier;
+  return draw();
 }
 
 // The Table's order: by rank, or by wheel value with the highest first. The
@@ -101,6 +110,13 @@ async function draw() {
   // The Auto choice shows the count that the data gave.
   const fitted = Math.max(0, ...Array.from($("table").querySelectorAll("tr[data-tier]"), (row) => Number(row.dataset.tier)));
   filters.elements.tiers.options[0].textContent = chosen.tiers === 0 && fitted ? `Auto (${fitted})` : "Auto";
+  // The module draws every tier when the view has no tier of that number.
+  if (onlyTier > fitted) onlyTier = chosen.tier = 0;
+  const inTier = $("table").querySelectorAll(`tr[data-tier="${onlyTier}"]`).length;
+  for (const note of views.querySelectorAll(".only-tier")) {
+    note.hidden = !onlyTier;
+    note.firstElementChild.textContent = `Tier ${onlyTier} only: ${inTier} card${inTier === 1 ? "" : "s"} of ${$("table").querySelectorAll("tr[data-tier]").length}.`;
+  }
 
   const isShare = chosen.measure !== 3;
   filters.elements.adjusted.disabled = !isShare;
@@ -148,6 +164,7 @@ for (const tab of tabs) {
 
 let hot = null; // data-i of the card under the pointer
 let pinned = null; // data-i of the one card that the search found
+let closedFor = null; // that card, once the reader has closed its hover card
 let imageTimer = 0;
 
 function rowOf(id) {
@@ -385,8 +402,9 @@ function placeTipByRow(row) {
 }
 
 function hideTip() {
-  const mark = pinned !== null && visibleMark(pinned);
+  const mark = pinned !== null && pinned !== closedFor && visibleMark(pinned);
   const row = mark && rowOf(pinned);
+  tip.classList.toggle("pinned", Boolean(row));
   if (!row) {
     tip.hidden = true;
     setHot(null);
@@ -400,12 +418,30 @@ function hideTip() {
   else placeTip(box.right, box.top + box.height / 2);
 }
 
+// Closes the hover card of the card that the search found. The card's dot
+// keeps its ring and its name, so the reader still sees where the card is.
+function closePinned() {
+  if (tip.hidden || !tip.classList.contains("pinned")) return false;
+  closedFor = pinned;
+  hideTip();
+  return true;
+}
+// The card's own button closes it, and so does a press anywhere else on the page.
+document.addEventListener("click", (event) => {
+  if (event.target.closest(".tip-close") || (!tip.contains(event.target) && event.target !== find)) closePinned();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || zoom.open) return;
+  if (!closePinned() && onlyTier) showOnlyTier(0);
+});
+
 function point(event) {
   const mark = event.target.closest?.("[data-i]");
   if (!mark) return hideTip();
   const id = mark.dataset.i;
   const row = rowOf(id);
   if (!row) return hideTip();
+  tip.classList.remove("pinned");
   setHot(id);
   fillTip(row);
   placeTip(event.clientX, event.clientY);
@@ -423,6 +459,7 @@ for (const area of [...Object.values(plots), $("table"), $("zoom-plot")]) {
 $("table").addEventListener("focusin", (event) => {
   const row = event.target.closest("tr[data-i]");
   if (!row) return;
+  tip.classList.remove("pinned");
   setHot(row.dataset.i);
   fillTip(row);
   placeTipByRow(row);
@@ -438,6 +475,18 @@ $("table").addEventListener("click", (event) => {
 // A click on a chart mark opens the table at that card's row. In the
 // enlarged view it closes that view first.
 for (const plot of [...Object.values(plots), $("zoom-plot")]) {
+  // A press on a tier's name shows that tier alone; a press on the name of
+  // the one tier on screen shows every tier again.
+  plot.addEventListener("click", (event) => {
+    const name = event.target.closest(".tier-hit");
+    if (name) showOnlyTier(Number(name.dataset.tier));
+  });
+  plot.addEventListener("keydown", (event) => {
+    const name = event.target.closest(".tier-hit");
+    if (!name || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    showOnlyTier(Number(name.dataset.tier)).then(() => plot.querySelector(".tier-hit")?.focus());
+  });
   plot.addEventListener("click", (event) => {
     const id = event.target.closest("[data-i]")?.dataset.i;
     if (id === undefined || !rowOf(id)) return;
@@ -784,17 +833,20 @@ function visibleMark(id) {
   return panel.querySelector(`[data-i="${CSS.escape(id)}"]:not(.hit)`);
 }
 
-// Marks the cards whose names hold the search text, in the open tab: the
-// other dots fade, the other table rows go, and a few found dots get names.
+// Marks the cards whose names hold the search text, in the open tab: each
+// found dot gets a ring, the other dots fade, the other table rows go, and
+// the found dots get names where the names fit.
+const MOST_NAMED = 12;
 function showFound() {
-  for (const el of views.querySelectorAll(".found")) el.classList.remove("found");
-  for (const el of views.querySelectorAll(".found-name")) el.remove();
+  for (const el of document.querySelectorAll(".found")) el.classList.remove("found");
+  for (const el of document.querySelectorAll(".found-name, .found-ring")) el.remove();
   const text = find.value.trim().toLowerCase();
   const rows = [...$("table").querySelectorAll("tbody tr")];
   const found = text ? rows.filter((row) => row.dataset.name.toLowerCase().includes(text)) : [];
   for (const row of rows) row.hidden = text !== "" && !found.includes(row);
   views.classList.toggle("finding", text !== "");
   pinned = found.length === 1 ? found[0].dataset.i : null;
+  if (pinned !== closedFor) closedFor = null;
 
   const note = $("find-note");
   if (!text) {
@@ -808,24 +860,54 @@ function showFound() {
     note.textContent = inFile.length ? "Too little data in this view" : "No card of that name";
   }
 
-  if (found.length <= 8) ahead(found.map((row) => row.dataset.name), "normal", true);
+  if (found.length <= MOST_NAMED) ahead(found.map((row) => row.dataset.name), "normal", true);
 
-  const svgs = [views.querySelector(".card:not([hidden]) svg"), zoom.open && $("zoom-plot").querySelector("svg")];
-  for (const svg of svgs) for (const row of found) {
-    const dot = svg ? svg.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"]`) : null;
-    if (!dot) continue;
-    dot.classList.add("found");
-    raise(dot);
-    if (found.length > 8) continue;
-    const box = dot.getBBox();
-    const width = svg.viewBox.baseVal.width;
-    const onLeft = box.x + box.width + 8 + row.dataset.name.length * 7 > width;
-    const label = document.createElementNS(SVG, "text");
-    label.setAttribute("class", onLeft ? "found-name end" : "found-name");
-    label.setAttribute("x", onLeft ? box.x - 5 : box.x + box.width + 5);
-    label.setAttribute("y", box.y - 3);
-    label.textContent = row.dataset.name;
-    svg.append(label);
+  const svgs = [views.querySelector(".card:not([hidden]) .plot svg"), zoom.open && $("zoom-plot").querySelector("svg")];
+  for (const svg of svgs) {
+    // The boxes that a name must not cover: the rings of the found dots, then
+    // the names already placed in this chart.
+    const taken = [];
+    if (svg && found.length <= MOST_NAMED) for (const row of found) {
+      const edge = svg.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"] .edge`);
+      if (!edge) continue;
+      const [x, y, r] = ["cx", "cy", "r"].map((side) => edge[side].baseVal.value);
+      const reach = Math.max(7, r + 3.5) + 1;
+      taken.push({ of: row.dataset.i, left: x - reach, right: x + reach, top: y - reach, bottom: y + reach });
+    }
+    for (const row of found) {
+      const dot = svg ? svg.querySelector(`g.dot[data-i="${CSS.escape(row.dataset.i)}"]`) : null;
+      if (!dot) continue;
+      dot.classList.add("found");
+      raise(dot);
+      const edge = dot.querySelector(".edge");
+      const [x, y, r] = ["cx", "cy", "r"].map((side) => edge[side].baseVal.value);
+      const ring = document.createElementNS(SVG, "circle");
+      ring.setAttribute("class", "found-ring");
+      ring.setAttribute("cx", x);
+      ring.setAttribute("cy", y);
+      ring.setAttribute("r", Math.max(7, r + 3.5));
+      dot.append(ring);
+      if (found.length > MOST_NAMED) continue;
+      // A name goes beside its dot: right or left, over or under, at the
+      // first place that is inside the chart and covers no other name.
+      const wide = row.dataset.name.length * 7;
+      const reach = Math.max(7, r + 3.5) + 4;
+      const places = [[1, -1], [-1, -1], [1, 1], [-1, 1]].map(([side, rise]) => {
+        const at = x + side * reach;
+        const base = y + (rise < 0 ? -reach + 4 : reach + 8);
+        return { side, at, base, left: side > 0 ? at : at - wide, right: side > 0 ? at + wide : at, top: base - 12, bottom: base + 3 };
+      });
+      const place = places.find((p) => p.left >= 0 && p.right <= svg.viewBox.baseVal.width && p.top >= 0 &&
+        !taken.some((t) => t.of !== row.dataset.i && p.left < t.right && t.left < p.right && p.top < t.bottom && t.top < p.bottom));
+      if (!place) continue;
+      taken.push(place);
+      const label = document.createElementNS(SVG, "text");
+      label.setAttribute("class", place.side > 0 ? "found-name" : "found-name end");
+      label.setAttribute("x", place.at);
+      label.setAttribute("y", place.base);
+      label.textContent = row.dataset.name;
+      svg.append(label);
+    }
   }
   hideTip();
 }
@@ -874,8 +956,11 @@ find.addEventListener("input", () => {
   const text = find.value.trim().toLowerCase();
   const onScreen = [...$("table").querySelectorAll("tbody tr")].some((row) => row.dataset.name.toLowerCase().includes(text));
   const inFile = files.get(loaded)?.cards.some(({ name }) => name.toLowerCase().includes(text));
-  if (text && !onScreen && inFile && chosen?.group) {
-    chooseGroups(["0"]);
+  // The same for a card outside the one tier on screen: show every tier.
+  const outside = onlyTier > 0 && [...$("table").querySelectorAll("tbody tr")].some((row) => row.dataset.name.toLowerCase().includes(text) && Number(row.dataset.tier) !== onlyTier);
+  if (text && ((!onScreen && inFile && chosen?.group) || outside)) {
+    if (!onScreen) chooseGroups(["0"]);
+    onlyTier = 0;
     draw();
   } else {
     showFound();
@@ -1085,7 +1170,9 @@ addEventListener("resize", () => {
 
 // ----------------------------------------------------------------- start --
 
-filters.addEventListener("change", draw);
+// A new choice gives new tiers, so the charts go back to every tier.
+filters.addEventListener("change", () => showOnlyTier(0));
+for (const button of views.querySelectorAll(".only-tier button")) button.addEventListener("click", () => showOnlyTier(0));
 filters.addEventListener("submit", (event) => event.preventDefault());
 let resizeTimer = 0;
 let drawnWidth = 0;

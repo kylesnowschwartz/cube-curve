@@ -154,6 +154,7 @@ What to read:
 - **Point at a card for the exact answer.** The cards that fade are clearly different from it by the same test. The cards that stay bright are not, whatever their tier. The hover card gives their number.
 - **A solid line is the strong statement.** Across a solid line, the two cards beside it are clearly different. Across a dotted line, only cards further apart are.
 - **Tiers belong to the view.** Tier 1 of red and tier 1 of all cards are different groups.
+- **Press a tier's name to see it alone.** The Spread and Rank charts then fit their scale to that tier, so cards that sat on top of each other come apart. Press the name again, or Escape, for every tier.
 
 ## Underrated/Overrated
 

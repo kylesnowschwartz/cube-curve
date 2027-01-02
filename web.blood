@@ -3,15 +3,15 @@
 namespace cubecurve
 
 /// Which part of the page `cc_render` writes.
-priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32, card: u64) -> str {
+priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, part: u32, card: u64, tier: u64) -> str {
     if part == 4 { return cubecurve.chart.pick_chart(snap, o) }
     if part == 5 { return cubecurve.chart.wheel_chart(snap, card) }
     if part == 6 { return cubecurve.chart.card_facts(snap, o, card) }
     let view = cubecurve.chart.build(snap, o)
     match part {
         0 => cubecurve.chart.summary(snap, o, view),
-        1 => cubecurve.chart.spread_chart(snap, o, view),
-        2 => cubecurve.chart.rank_chart(snap, o, view),
+        1 => cubecurve.chart.spread_chart(snap, o, cubecurve.chart.only_tier(view, tier)),
+        2 => cubecurve.chart.rank_chart(snap, o, cubecurve.chart.only_tier(view, tier)),
         _ => cubecurve.chart.table(snap, o, view),
     }
 }
@@ -22,14 +22,15 @@ priv fn part_text(snap: cubecurve.cards.Snapshot, o: cubecurve.chart.Options, pa
 /// chart, 3 for the table, 4 for the chart of pick position against results
 /// 5 for the wheel chart of one card and 6 for the figures of one card for the
 /// Compare view. `card` is that card's position in the data file; the other
-/// parts ignore it.
+/// parts ignore it. `tier` is the number of one tier, from 1, for a spread
+/// chart or a rank chart of that tier alone; 0 draws every tier.
 ///
 /// Returns the length plus one, so that 0 can mean that `data` is not a
 /// snapshot file. When the text is longer than `out`, nothing is written and
 /// the page must call again with a larger buffer.
 @export("cc_render")
 pub fn cc_render(
-    data: [u8], measure: u32, group: u32, tiers: u32, adjusted: u32, width: u32, part: u32, card: u32,
+    data: [u8], measure: u32, group: u32, tiers: u32, adjusted: u32, width: u32, part: u32, card: u32, tier: u32,
     mut out: [u8],
 ) -> u32 {
     let snap = try { cubecurve.cards.parse(data)? } catch { std.json.Bad { .. } => return 0 }
@@ -40,7 +41,7 @@ pub fn cc_render(
         adjusted: adjusted != 0,
         width: width.to_f64(),
     }
-    let text = part_text(snap, o, part, card.to_u64())
+    let text = part_text(snap, o, part, card.to_u64(), tier.to_u64())
     let n = text.len()
     if n <= out.len() {
         for i in 0..n { out[i] = text.byte(i) }
