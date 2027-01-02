@@ -35,6 +35,9 @@ with no way to buy more. Kyle chose this on 2027-01-02, after the credits ran ou
 - Do not run `just deploy` after each commit. Commit and push as usual, and check the change on the local
   page (`just serve`, http://127.0.0.1:8137/).
 - Run `just deploy` once when a session's work is finished, or when Kyle asks for it.
+- Check the credits before each deploy: `just credits` counts the production deploys of the account in this
+  billing period and says how many deploys are left. `just deploy` runs it first and stops when none is left.
+  Tell Kyle the number that is left after a deploy.
 - Say in each report whether the live site has the change or only GitHub has it.
 - When Netlify answers "Account credit usage exceeded", stop and tell Kyle. Do not look for another way to
   publish.

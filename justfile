@@ -46,6 +46,10 @@ test:
 serve: build
     python3 -m http.server 8137 --bind 127.0.0.1 --directory web
 
+# Say how many Netlify credits are left for deploys in this billing period.
+credits:
+    python3 -I scripts/netlify-credits.py
+
 # Publish web/ to the Netlify site (https://cube-curve.netlify.app/).
-deploy: build
+deploy: credits build
     netlify deploy --prod --dir web --no-build

@@ -26,6 +26,8 @@ just serve   # build the page and serve it at http://127.0.0.1:8137/
 
 The page is live at <https://cube-curve.netlify.app/>. `just deploy` builds the
 page and publishes `web/`, with the data that `just fetch` last downloaded.
+It first runs `just credits`, which counts the Netlify credits left for deploys
+this month and stops when none is left.
 
 ## The visualizations
 
