@@ -42,6 +42,15 @@ Kyle chose these rules on 2027-01-01. Keep to them when you change the page.
   AI UI slop (2027-01-02). A box has the same thin border on every side.
 - Explanations are not in view by default. They go in a "?" help button or
   in the closed "How to read this" block of a chart.
+- An explanation is short and has a worked example with example values. It
+  says what question the view answers and what to do with the answer.
+- A figure that needs two other figures to be understood stands with them,
+  under a heading that says what they cover. Test a new label on a reader
+  that sees the label and nothing else.
+- Do not explain a term that Magic players know, such as "splash".
+- One box for card names in a tab. A tab with its own "Add a card" box hides
+  "Find a card".
+- A control has one job. It does not change what another control does.
 
 ## Guide page
 
