@@ -83,6 +83,7 @@ function sortTable() {
 
 async function draw() {
   pinned = null;
+  everyRow = null;
   hideTip();
   chosen = choices();
   filters.elements.window.disabled = Boolean(chosen.decks);
@@ -971,10 +972,12 @@ function drawDecks() {
   $("bydeck-note").innerHTML = `<strong>All runs</strong> to ${esc(deckData.end)}, whatever the Dates choice. Win rate with the card ${inDeck ? "in the deck" : "in hand"}, not adjusted for sample size.`;
   const text = find.value.trim().toLowerCase();
   const inTable = new Map(Array.from($("table").querySelectorAll("tbody tr[data-name]"), (row) => [row.dataset.name, row.dataset.i]));
+  // A marked card outside the Cards choice has no row in the Table: it takes its number from the file.
+  const inFile = new Map((files.get(loaded)?.cards ?? []).map((card, at) => [card.name, String(at)]));
   const rows = [];
   for (const name of deckOnly ? marked : inTable.keys()) {
     const facts = deckFacts(name, inDeck);
-    if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: inTable.get(name) ?? null, colors: factsOf(name).colors, facts });
+    if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: inTable.get(name) ?? inFile.get(name) ?? null, colors: factsOf(name).colors, facts });
   }
   if (!rows.length) {
     const said = deckOnly && !marked.length ? "No card is marked. Tick the box of a card to mark it." : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
@@ -1032,11 +1035,26 @@ function drawDecks() {
   box.innerHTML = `<table class="bydeck-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 
+// The Table's row of a card, which has the figures for the hover card. A
+// marked card can be outside the Cards choice; its row then comes from the
+// table of every card, which the module draws once for each set of choices.
+let everyRow = null;
+function rowOfAny(id) {
+  const row = rowOf(id);
+  if (row) return row;
+  if (!everyRow) {
+    const table = document.createElement("table");
+    table.innerHTML = charts.render({ ...chosen, group: 0, tier: 0 }, PARTS.table);
+    everyRow = new Map(Array.from(table.querySelectorAll("tr[data-i]"), (found) => [found.dataset.i, found]));
+  }
+  return everyRow.get(id) ?? null;
+}
+
 // In this table the full hover card would cover the rows that the reader
 // compares. Pointing at a name shows the card's picture beside the table; a
 // press on the name opens the full card under its row.
 function showDeckPicture(mark) {
-  const row = rowOf(mark.dataset.i);
+  const row = rowOfAny(mark.dataset.i);
   if (!row) return hideTip();
   setHot(mark.dataset.i);
   fillTip(row);
@@ -1050,10 +1068,14 @@ function showDeckPicture(mark) {
   tip.style.top = `${Math.max(8, Math.min(name.top + name.height / 2 - box.height / 2, innerHeight - box.height - 8))}px`;
 }
 function openDeckCard(mark) {
-  const row = rowOf(mark.dataset.i);
+  const row = rowOfAny(mark.dataset.i);
   if (!row) return;
   setHot(mark.dataset.i);
   fillTip(row);
+  // The row of a card outside the Cards choice ranks it among every card.
+  if (!rowOf(mark.dataset.i)) {
+    for (const term of tip.querySelectorAll("dt")) if (term.textContent === "Rank") term.textContent = "Rank, all cards";
+  }
   tip.classList.add("pinned");
   tip.dataset.open = "deck";
   placeTipByRow(mark.closest("tr"));

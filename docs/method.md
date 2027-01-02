@@ -170,7 +170,8 @@ average card of that deck. The By deck tab takes the decks out.
 - A box beside each name marks the card. "Marked cards only" makes the
   marked cards the rows, whatever the Cards choice. The marks have no limit
   and are apart from the four cards of the Compare tab; Shift-click on a
-  name adds the card there. Pointing at
+  name adds the card there. The hover card of a marked card outside the
+  Cards choice gives its rank among every card. Pointing at
   a name shows the card's picture beside the table, and a press on the name
   opens the hover card under the row: the full hover card would cover the
   rows that the reader compares.
