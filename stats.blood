@@ -261,6 +261,13 @@ pub fn local_line(xs: [f64], ys: [f64], at: f64, width: f64) -> f64
 /// drafters and a pack has 15 cards.
 pub const LAST_WHEEL_PICK: u64 = 7
 
+/// The lowest chance to wheel that the page shows as a number. The curve of
+/// `wheel_chance` cannot give 0: for a card that drafters take first it
+/// gives about 2%, and the typical error of the estimate is 1 to 2 points.
+/// In the 2025 draft records such cards did not wheel at all. The page shows
+/// a chance below this as "< 3%".
+pub const WHEEL_FLOOR: f64 = 0.03
+
 /// The chance that a card wheels: you see it at pick `seen_at` of a pack, you
 /// take another card, and it is still in the pack when the pack comes back
 /// eight picks later.

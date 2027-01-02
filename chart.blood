@@ -1077,6 +1077,19 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
 
 // --------------------------------------------------------- wheel chart ----
 
+/// A chance to wheel as the page shows it: a whole percentage, or `below`
+/// and the floor for a chance under `WHEEL_FLOOR`, which the estimate cannot
+/// tell from 0.
+priv fn wheel_label(mut s: str, chance: f64, below: str) {
+    if chance < cubecurve.stats.WHEEL_FLOOR {
+        s.push(below)
+        num(mut s, cubecurve.stats.WHEEL_FLOOR * 100.0, 0)
+    } else {
+        num(mut s, chance * 100.0, 0)
+    }
+    s.push("%")
+}
+
 /// One card's chance to wheel, for each pick at which a drafter can see it
 /// and still get the pack back. A small chart for the hover card. Empty when
 /// the card has too few picks for an estimate.
@@ -1095,11 +1108,10 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
     let sx = Scale { from: 1.0, to: last.to_f64(), a: left + 6.0, b: right - 6.0 }
     let sy = Scale { from: 0.0, to: 1.0, a: bottom, b: top }
 
-    let said = "Chance that ${escaped(c.name)} wheels, by the pick at which you see it:"
+    let said = "Estimated chance that ${escaped(c.name)} wheels, by the pick at which you see it:"
     for pick in 1..=last {
         said.push(" pick $pick ")
-        num(mut said, wheel_of(c, pick) * 100.0, 0)
-        said.push("%")
+        wheel_label(mut said, wheel_of(c, pick), "under ")
         if pick < last { said.push(",") }
     }
     open_svg(mut s, w, bottom + 34.0, said)
@@ -1134,8 +1146,7 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
         // The first, the middle and the last pick carry their figures.
         if pick == 1 || pick == last || pick * 2 == last + 1 {
             let label = ""
-            num(mut label, chance * 100.0, 0)
-            label.push("%")
+            wheel_label(mut label, chance, "&lt; ")
             text(mut s, "name mid", x, y - 8.0, label)
         }
         text(mut s, "tick mid", x, bottom + 15.0, "$pick")

@@ -227,9 +227,19 @@ test "the wheel chart has one point for each pick, and none for a card with few 
     let snap = sample()
     let chart = wheel_chart(snap, 3)
     assert chart.split("class=\"pt\"").len() == 8
-    assert chart.contains("Chance that Fourth wheels")
+    assert chart.contains("Estimated chance that Fourth wheels")
     assert wheel_chart(snap, 5).is_empty()
     assert wheel_chart(snap, 99).is_empty()
+}
+
+test "a chance to wheel under the floor has no number" {
+    let snap = sample()
+    // Taken first in each draft: the estimate is about 2%, which it cannot tell from 0.
+    let first = wheel_chart(snap, 2)
+    assert first.contains(">&lt; 3%</text>")
+    assert first.contains("pick 1 under 3%")
+    assert !first.contains(">2%</text>")
+    assert !wheel_chart(snap, 3).contains("pick 1 under 3%")
 }
 
 test "a table row carries the average pick for the hover card" {

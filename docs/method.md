@@ -116,6 +116,11 @@ each pick. The error is measured on cards that the fit did not use.
 - A simpler model that needs no fitting (each other card in the pack is
   better with a fixed chance) was far too steep: for a card seen at pick 5 it
   gave 11% where the real rate was 30%.
+- The curve cannot give 0. For a card that drafters take first it gives
+  about 2%, which is inside the error of the estimate. In the 2025 records
+  such a card did not wheel: 374 drafters passed a Time Walk at pick 1, and
+  it came back to none of them. The page therefore shows a chance below 3%
+  as "< 3%", which stands for "probably does not wheel".
 - The inputs are from the current run. The constants come from the 2025 card
   list and drafters. `just wheel-check` counts the real wheels again and
   prints the constants (it needs `just fetch-public`).

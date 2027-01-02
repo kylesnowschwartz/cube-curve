@@ -524,6 +524,10 @@ try {
 
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const percent = (share, places = 1) => `${(share * 100).toFixed(places)}%`;
+// The lowest chance to wheel that the page shows as a number: WHEEL_FLOOR of
+// stats.blood. The estimate cannot tell a lower chance from 0.
+const WHEEL_FLOOR = 0.03;
+const wheelPercent = (chance) => (chance < WHEEL_FLOOR ? `< ${percent(WHEEL_FLOOR, 0)}` : percent(chance, 0));
 const points = (share) => `${(Math.abs(share) * 100).toFixed(1)} points`;
 
 function keepCompared() {
@@ -630,7 +634,7 @@ function compareSummary(cards, pick) {
   }
   const wheels = cards.filter((card) => card.wheel).sort((a, b) => b.wheel[pick - 1] - a.wheel[pick - 1]);
   if (wheels.length >= 2) {
-    said.push(`Chance to wheel at pick ${pick}: ${wheels.map((card) => `${esc(card.name)} ${percent(card.wheel[pick - 1], 0)}`).join(", ")}.`);
+    said.push(`Estimated chance to wheel at pick ${pick}: ${wheels.map((card) => `${esc(card.name)} ${esc(wheelPercent(card.wheel[pick - 1]))}`).join(", ")}.`);
   }
   const taken = cards.filter((card) => has(card.pick)).sort((a, b) => a.pick.value - b.pick.value);
   if (taken.length === 2) {
@@ -693,8 +697,8 @@ function wheelChart(cards, width, pick) {
   const top_share = Math.min(1, Math.max(0.2, Math.ceil(Math.max(...shown.flatMap((card) => card.wheel)) * 5) / 5));
   const x = (at) => left + 8 + ((at - 1) / 6) * (right - left - 16);
   const y = (share) => bottom - (share / top_share) * (bottom - top);
-  const said = shown.map((card) => `${card.name}: ${card.wheel.map((chance, i) => `pick ${i + 1} ${percent(chance, 0)}`).join(", ")}`).join("; ");
-  let s = `<svg viewBox="0 0 ${width} ${bottom + 36}" width="${width}" height="${bottom + 36}" role="img" aria-label="${esc(`Chance to wheel by the pick at which you see the card. ${said}`)}">`;
+  const said = shown.map((card) => `${card.name}: ${card.wheel.map((chance, i) => `pick ${i + 1} ${wheelPercent(chance)}`).join(", ")}`).join("; ");
+  let s = `<svg viewBox="0 0 ${width} ${bottom + 36}" width="${width}" height="${bottom + 36}" role="img" aria-label="${esc(`Estimated chance to wheel by the pick at which you see the card. ${said}`)}">`;
   for (let k = 0; k <= 4; k += 1) {
     const share = (top_share * k) / 4;
     s += `<line class="${k ? "grid" : "axis"}" x1="${left}" y1="${y(share).toFixed(1)}" x2="${right}" y2="${y(share).toFixed(1)}"/>`;
@@ -720,7 +724,7 @@ function wheelChart(cards, width, pick) {
     s += `<line class="curve key" x1="${right + 6}" y1="${(end.at - 4).toFixed(1)}" x2="${right + 28}" y2="${(end.at - 4).toFixed(1)}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
     s += `<text class="name" x="${right + 34}" y="${end.at.toFixed(1)}">${esc(name)}</text>`;
   });
-  s += `<text class="title mid" x="${(left + right) / 2}" y="${bottom + 33}">Chance to wheel, by the pick at which you see the card</text></svg>`;
+  s += `<text class="title mid" x="${(left + right) / 2}" y="${bottom + 33}">Estimated chance to wheel, by the pick at which you see the card</text></svg>`;
   return s;
 }
 
@@ -757,7 +761,7 @@ function compareTable(cards, pick) {
     row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
     row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
     row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
-    row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => percent(chance, 0), 1),
+    row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => esc(wheelPercent(chance)), 1),
     row("Games in hand", (card) => (card.hand ? card.hand.sample : null), (card, games) => games.toLocaleString("en")),
   ];
   return `<div class="compare-scroll"><table class="compare-table"><thead>${head}</thead><tbody>${body.join("")}</tbody></table></div>`;
