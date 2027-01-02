@@ -31,13 +31,14 @@ this month and stops when none is left.
 
 ## The visualizations
 
-The page has one group of choices and five tabs.
+The page has one group of choices and six tabs.
 
 | Tab | What to read from it |
 |---|---|
 | Spread | One dot for each card along the win rate, in the card's colours. Dots together are cards of similar strength. An empty stretch is a real gap. |
 | Rank | The cards in rank order. A steep part is a big step. A flat part is a group of similar cards. |
 | Underrated/Overrated | How early drafters take each card against how it does. A card in the upper tint does better than cards taken at the same pick (underrated); a card in the lower tint does worse (overrated). A ring marks the cards with the highest wheel value: strong and likely to come back. |
+| By deck | Each card against the average of each kind of deck that plays it. A card that only the best deck plays has a high win rate; this table shows if the card is above or below that deck's average. |
 | Table | The figures behind the charts. Press "Wheel value" to sort by the chance to wheel times the win rate above average. |
 | Compare | Two to four cards side by side: win rate with its likely range, rank, pick position and chance to wheel, with a short summary. |
 
@@ -53,7 +54,8 @@ The page has one group of choices and five tabs.
 - A press on a tier's name at the top of the Spread or Rank chart shows that
   tier alone. A second press, or Escape, shows every tier again.
 - The address of the page holds every choice: the choices under "Showing",
-  the open tab, the search text, the one tier on screen, the Table's order
+  the open tab, the search text, the one tier on screen, the order of the
+  Table and of the By deck table,
   and the cards of the Compare tab. Copy the address to send the view to
   another person.
 - The sun and moon button changes between light and dark mode. Without a

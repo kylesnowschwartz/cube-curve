@@ -142,6 +142,39 @@ in points of win rate, and it is 0 for a card at or below the average.
 - It has no likely range. The page does not combine the error of the wheel
   estimate with the range of the win rate.
 
+## By deck
+
+A card's win rate over all decks mixes the card with the decks that play it.
+Red-white decks win far more games than the other colour pairs, so a card
+that mostly red-white decks play has a high win rate, also when it is an
+average card of that deck. The By deck tab takes the decks out.
+
+    average of a kind of deck = wins / games, summed over the cards of that deck
+    cell      = the card's win rate in that deck − the average of that deck
+    its decks = Σ (the card's games in a deck × that deck's average) / the card's games
+    against its decks = the card's win rate in those decks − its decks
+
+- The decks are the 15 kinds that 17lands gives figures for: one colour and
+  each colour pair, over all runs. `scripts/live.py` writes the games and
+  wins of each card in each kind to `web/data/by-deck.json`.
+- A cell needs 200 games of the card in that kind of deck. A kind of deck has
+  a column when it holds a tenth of the games of one card on screen.
+- A tint marks a gap that is outside the 9-in-10 margin of the card's rate
+  (1.645 standard errors). The tint is stronger for a larger gap, up to 5
+  points. A figure with no tint is inside the margin.
+- The rates are not adjusted for sample size. The margin does that job here:
+  a cell from few games has a wide margin and no tint.
+- "Games covered" is the share of the card's games in these 15 kinds of deck.
+  The rest are in decks of three or more colours, or in cells with too few
+  games. The middle card has about two thirds of its games covered. Below
+  one half, the page marks the figures.
+- The measure is the win rate in hand, or the win rate in deck when that is
+  the chosen measure. The Dates and Decks choices do not change this tab.
+- The hover card and the Compare tab show "Its decks win" and "Against its
+  decks" for each card.
+- A card that makes its deck good counts against itself: its own wins raise
+  the average that it is set against. The figures cannot show this.
+
 ## Compare
 
 The Compare tab sets two to four cards side by side. Add a card by name, or
@@ -178,7 +211,7 @@ land takes the colours of the mana it makes.
 | `chart.blood` | The summary figures, the three charts and the wheel chart (SVG), and the table (HTML) |
 | `web.blood` | The one function that the page calls |
 | `web/cubecurve.js` | Loads the WebAssembly module and passes bytes in and out |
-| `web/app.js` | The choices, the tabs, the card search, the hover card and the Compare view |
+| `web/app.js` | The choices, the tabs, the card search, the hover card, the Compare view and the By deck table |
 | `scripts/live.py` | Turns the live 17lands card data into the files that the page loads |
 | `scripts/wheel_check.py` | Counts real wheels in the public draft records, to check and fit the wheel estimate |
 | `scripts/summarize.py` | The same for the 17lands public dataset files |

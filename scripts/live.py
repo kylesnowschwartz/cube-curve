@@ -4,7 +4,9 @@ Reads the files in data/live/ (saved by scripts/fetch-live.sh), and
 data/raw/cards.csv when it is there.
 Writes one file for each choice of dates, such as web/data/last14.json and
 web/data/run.json, and one file for the decks of each colour and each colour
-pair, such as web/data/decks-U.json and web/data/decks-UR.json.
+pair, such as web/data/decks-U.json and web/data/decks-UR.json. It also writes
+web/data/by-deck.json: for each card, its games and wins in each kind of deck,
+for the "By deck" tab.
 
 The live data gives rates and sample sizes. The page wants counts, so this
 script multiplies each rate by its sample size.
@@ -121,6 +123,52 @@ def merged(cards):
     return list(by_name.values())
 
 
+def read_cards(period, identity, current):
+    """The cards of one downloaded file, or None when the file is absent."""
+    source = LIVE / f"{period}.json"
+    if not source.exists():
+        return None
+    cards = json.loads(source.read_text(encoding="utf-8"))["data"]
+    return merged([convert(card, identity) for card in cards
+                   if card["game_count"] and (current is None or card["name"] in current)])
+
+
+def by_deck(identity, current):
+    """Each card's games and wins in each kind of deck, over all runs.
+
+    A card has a cell for a kind of deck when 17lands gives its win rate
+    there. The page works out the average of each kind of deck from the
+    totals, and sets each card against the average of the decks it is in.
+    """
+    every = read_cards("ALL_TIME", identity, current)
+    if every is None:
+        return None
+    cards = {card["name"]: {"name": card["name"], "hand_games": card["hand_games"],
+                            "deck_games": card["deck_games"], "cells": {}} for card in every}
+    decks = []
+    for deck in DECKS:
+        listed = read_cards(f"ALL_TIME-{deck}", identity, current)
+        if listed is None:
+            continue
+        total = {"key": deck, "hand_games": 0, "hand_wins": 0, "deck_games": 0, "deck_wins": 0}
+        for card in listed:
+            for field in ("hand_games", "hand_wins", "deck_games", "deck_wins"):
+                total[field] += card[field]
+            if card["name"] in cards and (card["hand_games"] or card["deck_games"]):
+                cards[card["name"]]["cells"][deck] = [card["hand_games"], card["hand_wins"],
+                                                       card["deck_games"], card["deck_wins"]]
+        decks.append(total)
+    fetched = datetime.date.fromtimestamp((LIVE / "ALL_TIME.json").stat().st_mtime)
+    return {
+        "event": "Powered Cube, Premier Draft",
+        "source": "17lands card data",
+        "label": "All runs, cards of the current list",
+        "end": fetched.isoformat(),
+        "decks": decks,
+        "cards": [card for card in cards.values() if card["cells"]],
+    }
+
+
 def main():
     identity = identities()
     current = None
@@ -149,6 +197,13 @@ def main():
         path = OUT / f"{key}.json"
         path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"wrote {path.relative_to(ROOT)}: {label}, {len(doc['cards'])} cards")
+    doc = by_deck(identity, current)
+    if doc is None:
+        print("skipped by-deck: no data/live/ALL_TIME.json")
+    else:
+        path = OUT / "by-deck.json"
+        path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"wrote {path.relative_to(ROOT)}: {len(doc['decks'])} kinds of deck, {len(doc['cards'])} cards")
 
 
 if __name__ == "__main__":

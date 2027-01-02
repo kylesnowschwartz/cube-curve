@@ -26,7 +26,7 @@
         <ol>
           <li>Add both cards in the Compare tab. It sets win rate in hand, likely range, pick position and chance to wheel side by side.</li>
           <li>Take the higher card when the two likely ranges barely overlap. When they overlap for most of their length, the data cannot separate the cards: choose by colours, curve and deck fit.</li>
-          <li>A win rate also reflects the decks that played the card. Check that the card fits the plan of your deck.</li>
+          <li>A win rate also reflects the decks that played the card. The By deck tab sets each card against the average of its decks. Check there that the card is strong in your colours.</li>
           <li>If you want both cards, compare "Chance it wheels" at the current pick. Take first the card that is less likely to come back.</li>
         </ol>
       </div>
@@ -122,6 +122,7 @@
         <button type="button" role="tab" id="tab-spread" aria-controls="panel-spread" aria-selected="true">Spread</button>
         <button type="button" role="tab" id="tab-rank" aria-controls="panel-rank" aria-selected="false" tabindex="-1">Rank</button>
         <button type="button" role="tab" id="tab-picks" aria-controls="panel-picks" aria-selected="false" tabindex="-1">Underrated/Overrated</button>
+        <button type="button" role="tab" id="tab-decks" aria-controls="panel-decks" aria-selected="false" tabindex="-1">By deck</button>
         <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" tabindex="-1">Table</button>
         <button type="button" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">Compare</button>
       </div>
@@ -193,6 +194,24 @@
         <p><a href="guide.html#underrated-overrated">More in the guide</a></p>
       </details>
       <div id="picks" class="plot"></div>
+    </section>
+
+    <section class="card" id="panel-decks" role="tabpanel" aria-labelledby="tab-decks" hidden>
+      <p class="legend">
+        <span><i class="key gap up"></i>wins more than the average card of that deck</span>
+        <span><i class="key gap down"></i>wins less</span>
+        <span>no tint: the data does not separate the card from the deck's average</span>
+      </p>
+      <details class="how">
+        <summary>How to read this</summary>
+        <p>A card's win rate mixes two things: the card, and the decks that play it. A card that only the best deck plays has a high win rate, also when it is an average card of that deck. This table takes the decks out.</p>
+        <p>Each column on the right is one kind of deck: one colour, or a colour pair. Below the colours is the win rate of the average card in that deck. A cell is the card's win rate in that deck minus that average, in points. An empty cell is a deck that does not play the card enough for a figure.</p>
+        <p>"Its decks win" is the average of the card's decks, weighted by where its games are. "Against its decks" is the card's win rate in those decks minus that figure. A card near 0 is as good as its decks. Read the two together: a card at 0 in the best deck is still in the best deck.</p>
+        <p>The figures cover decks of one or two colours, over all runs. "Games covered" is the share of the card's games in those decks. Press a column's name to sort by it. Point at a cell for its games and its margin.</p>
+        <p><a href="guide.html#by-deck">More in the guide</a></p>
+      </details>
+      <p id="bydeck-note" class="compare-hint"></p>
+      <div id="bydeck" class="scroll"></div>
     </section>
 
     <section class="card" id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>

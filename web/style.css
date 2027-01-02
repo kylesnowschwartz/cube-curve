@@ -255,6 +255,24 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 .finding svg .dot:not(.found):not(.hot), .finding svg .range { opacity: 0.18; }
 .finding svg text.name { opacity: 0.25; }
 
+/* By deck: a card against the average of each kind of deck. A tint marks a
+   gap outside the margin; its strength is the size of the gap. */
+.bydeck-table { width: auto; min-width: 100%; }
+.bydeck-table td, .bydeck-table th { text-align: right; font-variant-numeric: tabular-nums; }
+.bydeck-table th:first-child { text-align: left; }
+.bydeck-table tbody th { position: static; color: var(--ink); font-size: 13px; cursor: default; }
+.bydeck-table tbody th.hot { text-decoration: underline; }
+.bydeck-table thead th { vertical-align: bottom; }
+.bydeck-table th.deck .sw { margin-right: 0; }
+.bydeck-table .sub2 { display: block; font-size: 11px; font-weight: 400; }
+.bydeck-table .gap.up { background: color-mix(in srgb, var(--under-ink) var(--t), transparent); }
+.bydeck-table .gap.down { background: color-mix(in srgb, var(--over-ink) var(--t), transparent); }
+.bydeck-table .gap.unclear, .bydeck-table .few { color: var(--ink-2); }
+.key.gap { width: 14px; height: 10px; border-top: 0; border-radius: 2px; }
+.key.gap.up { background: color-mix(in srgb, var(--under-ink) 40%, transparent); }
+.key.gap.down { background: color-mix(in srgb, var(--over-ink) 40%, transparent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Table. */
 .scroll { max-height: 480px; overflow: auto; margin-top: 8px; border-top: 1px solid var(--grid); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }

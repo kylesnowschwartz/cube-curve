@@ -90,6 +90,7 @@ async function draw() {
   for (const plot of Object.values(plots)) plot.style.opacity = "0.5";
   let file;
   try {
+    await deckReady;
     file = await useFile(chosen.file);
   } catch (error) {
     $("source").textContent = String(error.message ?? error);
@@ -146,6 +147,7 @@ function openTab(name, focus = false) {
   hideTip();
   showFound();
   if (name === "compare") drawCompare();
+  if (name === "decks") drawDecks();
 }
 
 function openTabName() {
@@ -242,6 +244,12 @@ function fillTip(row) {
   if (chosen.measure !== 0) add("Win rate in hand", rate(facts.hand));
   if (chosen.measure !== 1) add("Win rate in deck", rate(facts.deck));
   add("Against average", d.gap);
+  // The card against the average of the decks that play it, over all runs.
+  const byDeck = deckFacts(d.name, chosen.measure === 1);
+  if (byDeck) {
+    add("Its decks win", `${percent(byDeck.decks)}, all runs`);
+    add("Against its decks", `${signed(byDeck.gap)} points${byDeck.clear ? "" : ", inside the margin"}`);
+  }
   if (alike !== null && hot === d.i) add("Not clearly different", `${alike} card${alike === 1 ? "" : "s"}`);
   add("Sample", d.sample);
   add("Average pick", d.pick);
@@ -759,6 +767,8 @@ function compareTable(cards, pick) {
     row("Win rate in hand", value("hand"), (card) => `${percent(card.hand.value)}<span class="sub2">${percent(card.hand.low)} to ${percent(card.hand.high)}</span>`, 1),
     row("Rank, all cards", (card) => (has(card.hand) ? card.hand.rank : null), (card) => `${card.hand.rank} of ${card.hand.count}<span class="sub2">tier ${card.hand.tier}</span>`, -1),
     row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
+    row("Its decks win, all runs", (card) => deckFacts(card.name, false)?.decks ?? null, (card, decks) => `${percent(decks)}<span class="sub2">${percent(deckFacts(card.name, false).covered, 0)} of its games</span>`),
+    row("Against its decks", (card) => deckFacts(card.name, false)?.gap ?? null, (card, gap) => `${signed(gap)} points<span class="sub2">${deckFacts(card.name, false).clear ? "outside" : "inside"} the margin of ${points(deckFacts(card.name, false).margin)}</span>`, 1),
     row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
     row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
     row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => esc(wheelPercent(chance)), 1),
@@ -833,6 +843,167 @@ $("table").addEventListener("click", (event) => {
 });
 keepCompared();
 
+// --------------------------------------------------------------- by deck --
+
+// A card's win rate mixes the card with the decks that play it. The By deck
+// tab sets each card against the average of each kind of deck it is in.
+// by-deck.json has the games and wins of each card in the decks of one colour
+// and of each colour pair, over all runs.
+const COLOUR_NAMES = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
+const deckName = (key) => [...key].map((letter) => COLOUR_NAMES[letter]).join("-");
+const LEAST_CELL = 200; // games of a card in one kind of deck, for a figure
+const MARGIN = 1.645; // standard errors on each side of a rate: the 9-in-10 margin
+const SHOWN_SHARE = 0.1; // a deck has a column when it holds this share of a shown card's games
+const FEW_COVERED = 0.5; // below this share of a card's games, its figures are marked
+
+let deckData = null; // { decks: [{ key, base: [in hand, in deck] }], cards: Map(name -> card) }
+const deckReady = fetch("data/by-deck.json")
+  .then((response) => (response.ok ? response.json() : null))
+  .then((doc) => {
+    if (!doc) return;
+    deckData = {
+      end: doc.end,
+      decks: doc.decks.map((deck) => ({ key: deck.key, base: [deck.hand_wins / deck.hand_games, deck.deck_wins / deck.deck_games] })),
+      cards: new Map(doc.cards.map((card) => [card.name, card])),
+    };
+  })
+  .catch(() => {});
+
+// One card against its decks. `inDeck` takes the games with the card in the
+// deck; otherwise the games with the card in hand. Null without a cell.
+//   cells    for each kind of deck with enough games: the card's rate, the
+//            deck's average, the gap, and whether the gap is outside the margin
+//   rate     the card's win rate in those decks together
+//   decks    what those decks win on average, weighted by the card's games
+//   gap      rate - decks
+//   covered  the share of the card's games that those decks hold
+function deckFacts(name, inDeck) {
+  const card = deckData?.cards.get(name);
+  if (!card) return null;
+  const at = inDeck ? 2 : 0;
+  const cells = [];
+  let games = 0;
+  let wins = 0;
+  let expected = 0;
+  for (const deck of deckData.decks) {
+    const cell = card.cells[deck.key];
+    if (!cell || cell[at] < LEAST_CELL) continue;
+    const n = cell[at];
+    const rate = cell[at + 1] / n;
+    const base = deck.base[inDeck ? 1 : 0];
+    const margin = MARGIN * Math.sqrt((rate * (1 - rate)) / n);
+    cells.push({ deck: deck.key, games: n, rate, base, gap: rate - base, margin, clear: Math.abs(rate - base) > margin });
+    games += n;
+    wins += cell[at + 1];
+    expected += n * base;
+  }
+  if (!games) return null;
+  const rate = wins / games;
+  const decks = expected / games;
+  const margin = MARGIN * Math.sqrt((rate * (1 - rate)) / games);
+  const all = inDeck ? card.deck_games : card.hand_games;
+  return { cells, games, rate, decks, gap: rate - decks, margin, clear: Math.abs(rate - decks) > margin, covered: all ? Math.min(1, games / all) : 0 };
+}
+
+// A gap in points with its sign; a gap that rounds to nothing has no sign.
+function signed(share) {
+  const text = (Math.abs(share) * 100).toFixed(1);
+  return text === "0.0" ? text : `${share < 0 ? "−" : "+"}${text}`;
+}
+
+// The cell of one gap: the figure in points, with a tint when the gap is
+// outside the margin. The tint is stronger for a larger gap, up to 5 points.
+function gapCell(gap, clear, title, extra = "") {
+  const side = gap < 0 ? "down" : "up";
+  const tint = clear ? ` style="--t:${(12 + Math.min(1, Math.abs(gap) / 0.05) * 38).toFixed(0)}%"` : "";
+  return `<td class="n gap ${clear ? `clear ${side}` : "unclear"}${extra}"${tint} title="${esc(title)}">${signed(gap)}</td>`;
+}
+
+// The order of the By deck table: "gap" (against its decks), "rate", "decks",
+// or the key of one kind of deck. The highest value is first.
+let deckSort = "gap";
+function drawDecks() {
+  const box = $("bydeck");
+  if (!chosen || $("panel-decks").hidden) return;
+  if (!deckData) {
+    box.innerHTML = '<p class="compare-empty">No figures for each kind of deck. Run "just fetch" first.</p>';
+    return;
+  }
+  const inDeck = chosen.measure === 1;
+  const what = inDeck ? "in the deck" : "in hand";
+  $("bydeck-note").textContent = `All runs to ${deckData.end}, win rate with the card ${what}, not adjusted for sample size.`;
+  const text = find.value.trim().toLowerCase();
+  const rows = [];
+  for (const row of $("table").querySelectorAll("tbody tr[data-name]")) {
+    const name = row.dataset.name;
+    const facts = deckFacts(name, inDeck);
+    if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: row.dataset.i, colors: factsOf(name).colors, facts });
+  }
+  if (!rows.length) {
+    box.innerHTML = `<p class="compare-empty">${text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck."}</p>`;
+    return;
+  }
+  // A kind of deck has a column when it holds a real share of one shown card's games.
+  const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts.cells.some((cell) => cell.deck === deck.key && cell.games >= SHOWN_SHARE * facts.games)));
+  if (!["gap", "rate", "decks"].includes(deckSort) && !shown.some((deck) => deck.key === deckSort)) deckSort = "gap";
+  const cellOf = (facts, key) => facts.cells.find((cell) => cell.deck === key);
+  const order = (facts) => (["gap", "rate", "decks"].includes(deckSort) ? facts[deckSort] : (cellOf(facts, deckSort)?.gap ?? -Infinity));
+  rows.sort((a, b) => order(b.facts) - order(a.facts) || a.name.localeCompare(b.name));
+
+  const sort = (by, label, title) => `<button type="button" class="sort${deckSort === by ? " on" : ""}" data-by="${by}" title="${esc(title)}">${label}</button>`;
+  const sorted = (by) => ` aria-sort="${deckSort === by ? "descending" : "none"}"`;
+  let head = '<tr><th scope="col">Card</th>';
+  head += `<th scope="col" class="n"${sorted("rate")}>${sort("rate", "In its decks", "Sort by the win rate in its decks")}</th>`;
+  head += `<th scope="col" class="n"${sorted("decks")}>${sort("decks", "Its decks win", "Sort by what its decks win")}</th>`;
+  head += `<th scope="col" class="n"${sorted("gap")}>${sort("gap", "Against its decks", "Sort by the win rate against its decks")}</th>`;
+  head += '<th scope="col" class="n">Games covered</th>';
+  for (const deck of shown) {
+    const label = `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, deck.key)}</svg><span class="sr">${esc(deckName(deck.key))} decks</span>`;
+    head += `<th scope="col" class="n deck"${sorted(deck.key)}>${sort(deck.key, label, `Sort by the win rate against ${deckName(deck.key)} decks`)}<span class="sub2" title="The average win rate of a card in ${esc(deckName(deck.key))} decks">${percent(deck.base[inDeck ? 1 : 0])}</span></th>`;
+  }
+  head += "</tr>";
+
+  let body = "";
+  for (const { name, i, colors, facts } of rows) {
+    const few = facts.covered < FEW_COVERED;
+    body += `<tr><th scope="row" data-i="${esc(i)}" data-name="${esc(name)}"><svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, colors)}</svg>${esc(name)}</th>`;
+    body += `<td class="n">${percent(facts.rate)}</td><td class="n">${percent(facts.decks)}</td>`;
+    body += gapCell(
+      facts.gap,
+      facts.clear,
+      `${name}: ${percent(facts.rate)} in its decks, which win ${percent(facts.decks)} on average. ${facts.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(facts.margin)}.`,
+      few ? " few" : "",
+    );
+    body += `<td class="n${few ? " few" : ""}"${few ? ' title="Less than half of this card\'s games are in decks of one or two colours. The figures leave out the rest."' : ""}>${percent(facts.covered, 0)}</td>`;
+    for (const deck of shown) {
+      const cell = cellOf(facts, deck.key);
+      body += cell
+        ? gapCell(
+            cell.gap,
+            cell.clear,
+            `${name} in ${deckName(deck.key)} decks: ${percent(cell.rate)} of ${cell.games.toLocaleString("en")} games, against the deck's ${percent(cell.base)}. ${cell.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(cell.margin)}.`,
+          )
+        : '<td class="n gap none"></td>';
+    }
+    body += "</tr>";
+  }
+  box.innerHTML = `<table class="bydeck-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+$("bydeck").addEventListener("click", (event) => {
+  const button = event.target.closest(".sort");
+  if (button) {
+    deckSort = button.dataset.by;
+    drawDecks();
+    keepAddress();
+    return;
+  }
+  const card = event.target.closest("th[data-name]");
+  if (card && event.shiftKey) addCompared(card.dataset.name);
+});
+$("bydeck").addEventListener("pointermove", point);
+$("bydeck").addEventListener("pointerleave", hideTip);
+
 // ---------------------------------------------------------------- search --
 
 // The card's mark in the open tab: its dot in a chart, or its table row.
@@ -847,6 +1018,7 @@ function visibleMark(id) {
 // the found dots get names where the names fit.
 const MOST_NAMED = 12;
 function showFound() {
+  drawDecks();
   for (const el of document.querySelectorAll(".found")) el.classList.remove("found");
   for (const el of document.querySelectorAll(".found-name, .found-ring")) el.remove();
   const text = find.value.trim().toLowerCase();
@@ -1240,6 +1412,8 @@ function readAddress() {
   onlyTier = wholeNumber(asked.get("tier"), 1, 10, 0);
   find.value = (asked.get("find") ?? "").slice(0, 80);
   tableSort = asked.get("sort") === "wheel" ? "wheel" : "rank";
+  const by = asked.get("by") ?? "";
+  deckSort = ["rate", "decks"].includes(by) || /^[WUBRG]{1,2}$/.test(by) ? by : "gap";
   comparePick = wholeNumber(asked.get("pick"), 1, 7, START_PICK);
   // With no card in the address, the list of this browser tab stays.
   if (asked.has("compare")) {
@@ -1265,6 +1439,7 @@ function keepAddress() {
   if (onlyTier) kept.set("tier", String(onlyTier));
   if (find.value.trim()) kept.set("find", find.value.trim());
   if (tableSort !== "rank") kept.set("sort", tableSort);
+  if (deckSort !== "gap") kept.set("by", deckSort);
   for (const name of compared) kept.append("compare", name);
   if (compared.length && comparePick !== START_PICK) kept.set("pick", String(comparePick));
   const text = kept.toString();

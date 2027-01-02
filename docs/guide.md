@@ -173,6 +173,31 @@ What to read:
 - **A card below the line** has a worse result than its pick position predicts. Drafters may overvalue it, or the card is strong only in the right deck, and its mean includes the drafters who took it and could not use it.
 - **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The chart cannot say by itself whether a card will still be there later. A ring marks the cards with the highest wheel value, which joins the result with the chance to wheel (see "Wheel value" below).
 
+## By deck
+
+A win rate belongs to a card and to the decks that play it. Suppose that one colour pair wins 60% of its games and the others win 55%. A card that only that pair plays, and that is an average card there, has a win rate of 60%. A card that every deck of its colour plays, and that is one point above the average in each, has a win rate near 57%. The first card looks better and the second card is better.
+
+The By deck tab separates the two. For each kind of deck d (one colour, or a colour pair) we take the average win rate of its cards, μ_d. For a card with n_d games and a win rate of p_d in deck d:
+
+    cell_d            = p_d − μ_d
+    its decks win     = Σ n_d μ_d / Σ n_d
+    against its decks = Σ n_d p_d / Σ n_d − Σ n_d μ_d / Σ n_d
+
+In the example, the first card has 60% against 60%: a gap of 0. The second card has a gap of +1 in each of its decks, and +1 against its decks.
+
+We tint a cell when the gap is outside the 9-in-10 margin of the card's rate in that deck, 1.645 √(p_d (1 − p_d) / n_d). We do not adjust these rates for sample size. Many cells have a few hundred games, and the margin already says which of them to trust: a figure with no tint is not separated from the deck's average.
+
+We also tried a model that fits a value for each card and each deck together. It gave almost the same order as this subtraction, so we kept the subtraction, which a reader can check by hand.
+
+What to read:
+
+- **A row of tints of one kind** is a card that is above, or below, the average in each deck that plays it. That is a statement about the card.
+- **A card near 0 with a high "Its decks win"** is an average card of a strong deck. Take it if you are in that deck. Its win rate over all decks says little about it in another deck.
+- **A row with both kinds of tint** is a card that depends on its deck.
+- **An empty cell** is a kind of deck that does not play the card enough for a figure.
+
+The figures have four limits. They cover decks of one or two colours, and "Games covered" gives the share of the card's games in them; a card that is mostly in decks of three colours has a row from a small part of its games. They cover all runs, because one kind of deck has too few games in two weeks, so they include games from earlier card lists. A negative figure is not a weak card: it is a card below the average of its own decks, and those can be the best decks. And a card that makes its deck good raises the average that we set it against, so the figure undervalues it.
+
 ## Chance it wheels
 
 A card wheels when you see it, take another card, and find it still in the pack eight picks later. With 15 cards in a pack and eight drafters in a pod, only picks 1 to 7 can wheel.
