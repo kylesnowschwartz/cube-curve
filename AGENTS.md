@@ -3,26 +3,6 @@ The Blood compiler is at `~/.blood/bin/blood` and is not on PATH; the `justfile`
 Run `blood guide` for syntax and laws, `blood guide std` for the standard library, `blood guide ffi` for WebAssembly.
 Run `just test` after edits, and `just build` before looking at the page (`just serve`).
 
-Data: `just fetch` reads the live card data of the 17lands site (`scripts/fetch-live.sh`), which Kyle chose on
-2027-01-01 because the public datasets hold only an older cube list. The data files
-carry the notice "This data is only for use on 17Lands.com". The 17lands usage guidelines
-(https://www.17lands.com/usage_guidelines, read 2027-01-01) are the fuller rule, and they allow a site or tool that
-builds on the card data under these conditions:
-
-- Cite 17Lands (capital L) with a link to the Card Data page, clearly visible at the top of the page, with no
-  suggestion that 17Lands endorses the page.
-- Show no data of a cube run before its 7th day on Arena (12th day for a normal set).
-- 17lands discourages automated requests to its API without explicit permission. Keep the download to the 20
-  requests of the script per run, run it by hand, and get permission (their Discord) before any scheduled download.
-- 17lands can ask anyone to stop.
-- Kyle reported on 2027-01-02 that 17lands gave him permission to use the full data on this fan page, with the
-  attribution already on the page. The reply itself is not in the repo: ask Kyle for its exact words before a step
-  that depends on them, such as a scheduled download or a copy of every card's detail page.
-
-The terms of service (read 2027-01-01) say in general terms that a user will not "modify, publish, transmit" the
-site's content; Kyle chose on 2027-01-01 to publish under the usage guidelines and to ask 17lands with a link. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
-datasets (CC BY 4.0).
-
 **Decisions.** `docs/decisions/` has one short record for each design choice
 (Context, Decision, Rejected, Consequences). A change that makes a new design
 choice, or reverses one, adds a record or marks the old one "Replaced by".
