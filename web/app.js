@@ -961,13 +961,17 @@ function signed(share) {
   return text === "0.0" ? text : `${share < 0 ? "−" : "+"}${text}`;
 }
 
-// The cell of one gap: the figure in points, with a tint and a heavier figure
-// when the gap is outside the margin. The tint is stronger for a larger gap,
-// up to 5 points.
+// The cell of one gap: the figure in points on a colour. The colour is the
+// side of the gap, and its strength is the size of the gap, up to FULL_TINT
+// points: the cells read as a heat map. The weight of the figure is the
+// certainty: heavy outside the margin, grey inside it. A gap inside the
+// margin takes less than half the strength, so that chance does not shout.
+const FULL_TINT = 0.04;
 function gapCell(gap, clear, title, extra = "") {
   const side = gap < 0 ? "down" : "up";
-  const tint = clear ? ` style="--t:${(20 + Math.min(1, Math.abs(gap) / 0.05) * 25).toFixed(0)}%"` : "";
-  return `<td class="n gap ${clear ? `clear ${side}` : "unclear"}${extra}"${tint} title="${esc(title)}">${signed(gap)}</td>`;
+  const size = Math.min(1, Math.abs(gap) / FULL_TINT);
+  const strength = clear ? 12 + size * 63 : size * 28;
+  return `<td class="n gap ${clear ? "clear" : "unclear"} ${side}${strength > 50 ? " strong" : ""}${extra}" style="--t:${strength.toFixed(0)}%" title="${esc(title)}">${signed(gap)}</td>`;
 }
 
 // The order of the By deck table: "gap" (the difference), "rate", "decks",

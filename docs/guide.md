@@ -185,7 +185,7 @@ The By deck tab separates the two. For each kind of deck d (one colour, or a col
 
 In the example, the first card has 60% against 60%: a gap of 0. The second card has a gap of +1 in each of its decks, and a difference of +1 over its decks together.
 
-We tint a cell when the gap is outside the 9-in-10 margin of the card's rate in that deck, 1.645 √(p_d (1 − p_d) / n_d). We do not adjust these rates for sample size. Many cells have a few hundred games, and the margin already says which of them to trust: a figure with no tint is not separated from the deck's average.
+The colour of a cell is the side of the gap and its strength is the size of the gap. The figure is heavy when the gap is outside the 9-in-10 margin of the card's rate in that deck, 1.645 √(p_d (1 − p_d) / n_d), and grey when it is inside; a gap inside the margin also has a weaker colour. We do not adjust these rates for sample size. Many cells have a few hundred games, and the margin already says which of them to trust: a grey figure is not separated from the deck's average.
 
 We also tried a model that fits a value for each card and each deck together. It gave almost the same order as this subtraction, so we kept the subtraction, which a reader can check by hand.
 
@@ -193,9 +193,9 @@ More cells are below the average than above it. One cause is the average itself:
 
 What to read:
 
-- **A row of tints of one kind** is a card that is above, or below, the average in each deck that plays it. That is a statement about the card.
+- **A row of one colour** is a card that is above, or below, the average in each deck that plays it. That is a statement about the card.
 - **A card with a difference near 0 and a high "Average card in those decks"** is an average card of a strong deck. Take it if you are in that deck. Its win rate over all decks says little about it in another deck.
-- **A row with both kinds of tint** is a card that depends on its deck.
+- **A row with both colours** is a card that depends on its deck.
 - **An empty cell** is a kind of deck that does not play the card enough for a figure.
 - **A figure in a deck of another colour** is from decks that splash the card.
 

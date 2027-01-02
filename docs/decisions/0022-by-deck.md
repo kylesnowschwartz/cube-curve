@@ -99,3 +99,9 @@ parts (2027-01-02):
 - "How to read this" is one question, one worked example with example
   values, and one rule for a pick. The first text explained the formulas and
   the controls and had no example.
+- The first build gave a colour only to a cell outside the margin, at 20% to
+  45% strength. Kyle could not see the steps: +1.2 and +2.3 looked the same,
+  and a small gap above the average looked like one below it. Now each cell
+  has a colour, from 12% to 75% over 4 points, and the weight of the figure
+  carries the certainty. A gap inside the margin has a weak colour, at most
+  28%, so that a large gap from few games does not look like a finding.

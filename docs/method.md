@@ -171,9 +171,12 @@ average card of that deck. The By deck tab takes the decks out.
   games of one card on screen. With
   four cards or fewer on screen, each kind of deck that counts in a row's
   figures has a column.
-- A tint and a heavier figure mark a gap that is outside the 9-in-10 margin
-  of the card's rate (1.645 standard errors). The tint is stronger for a
-  larger gap, up to 5 points. A figure with no tint is inside the margin.
+- Each cell has a colour: one colour above the average and one below it.
+  The strength of the colour is the size of the gap, up to 4 points, so the
+  cells read as a heat map. The weight of the figure is the certainty: heavy
+  when the gap is outside the 9-in-10 margin of the card's rate (1.645
+  standard errors), grey when it is inside. A gap inside the margin has less
+  than half the strength of colour.
 - More cells are below the average than above it. One cause is that a card
   with many games counts more in the average of its deck, and the cards
   with many games are the better cards.
@@ -194,7 +197,7 @@ average card of that deck. The By deck tab takes the decks out.
   takes that column away. The table is then in its first order, and goes back
   to the chosen order when the column comes back.
 - The rates are not adjusted for sample size. The margin does that job here:
-  a cell from few games has a wide margin and no tint.
+  a cell from few games has a wide margin, a grey figure and a weak colour.
 - "Games covered" is the share of the card's games that have a cell. The
   rest are in decks of three or more colours, or in a kind of deck with too
   few games or no rate from 17lands. The middle card has about two thirds of its games covered. Below

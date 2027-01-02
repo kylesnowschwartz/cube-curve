@@ -25,6 +25,7 @@
   --over-ink: #9a5b00;
   --gap-up: #0d8a94;
   --gap-down: #d97200;
+  --gap-ink: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -52,6 +53,7 @@
   --over-ink: #f0b35a;
   --gap-up: #6fd3dc;
   --gap-down: #f0b35a;
+  --gap-ink: #0b0b0b;
   }
 }
 /* The sun and moon button sets data-theme on the page, which wins over the
@@ -83,6 +85,7 @@ html[data-theme="light"] .viz-root {
   --over-ink: #9a5b00;
   --gap-up: #0d8a94;
   --gap-down: #d97200;
+  --gap-ink: var(--ink);
 }
 html[data-theme="dark"] .viz-root {
   color-scheme: dark;
@@ -109,6 +112,7 @@ html[data-theme="dark"] .viz-root {
   --over-ink: #f0b35a;
   --gap-up: #6fd3dc;
   --gap-down: #f0b35a;
+  --gap-ink: #0b0b0b;
 }
 
 * { box-sizing: border-box; }
@@ -296,14 +300,17 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 .bydeck-table td.gap { border: 1px solid var(--surface); }
 .bydeck-table td.gap.first-deck { border-left-color: var(--axis); }
 .bydeck-table .gap.clear { font-weight: 600; }
+/* On a strong colour the figure takes the ink that reads on it. */
+.bydeck-table .gap.strong { color: var(--gap-ink); }
 .bydeck-table .gap.up { background-color: color-mix(in srgb, var(--gap-up) var(--t), transparent); }
 .bydeck-table .gap.down { background-color: color-mix(in srgb, var(--gap-down) var(--t), transparent); }
 .bydeck-table .gap.unclear { color: var(--ink-2); }
 /* The row under the pointer: a wash over each cell, which keeps the tints. */
 .bydeck-table tbody tr:hover > * { background-image: linear-gradient(var(--wash), var(--wash)); }
 .key.gap { width: 14px; height: 10px; border-top: 0; border-radius: 2px; }
-.key.gap.up { background: color-mix(in srgb, var(--gap-up) 35%, transparent); }
-.key.gap.down { background: color-mix(in srgb, var(--gap-down) 35%, transparent); }
+.key.gap.up { background: linear-gradient(to right, color-mix(in srgb, var(--gap-up) 12%, transparent), color-mix(in srgb, var(--gap-up) 75%, transparent)); }
+.key.gap.down { background: linear-gradient(to right, color-mix(in srgb, var(--gap-down) 12%, transparent), color-mix(in srgb, var(--gap-down) 75%, transparent)); }
+.key.gap { width: 34px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 th .sort.on.up::after { content: " ▴"; }
 /* In a deck column the mark of the order is beside the letters. */
