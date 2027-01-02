@@ -15,6 +15,9 @@ builds on the card data under these conditions:
 - 17lands discourages automated requests to its API without explicit permission. Keep the download to the 20
   requests of the script per run, run it by hand, and get permission (their Discord) before any scheduled download.
 - 17lands can ask anyone to stop.
+- Kyle reported on 2027-01-02 that 17lands gave him permission to use the full data on this fan page, with the
+  attribution already on the page. The reply itself is not in the repo: ask Kyle for its exact words before a step
+  that depends on them, such as a scheduled download or a copy of every card's detail page.
 
 The terms of service (read 2027-01-01) say in general terms that a user will not "modify, publish, transmit" the
 site's content; Kyle chose on 2027-01-01 to publish under the usage guidelines and to ask 17lands with a link. Do not commit `data/` or `web/data/`. `just fetch-public` uses the public
