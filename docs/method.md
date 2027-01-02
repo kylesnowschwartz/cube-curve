@@ -152,8 +152,15 @@ average card of that deck. The By deck tab takes the decks out.
 
     average of a kind of deck = wins / games, summed over the cards of that deck
     cell      = the card's win rate in that deck − the average of that deck
-    its decks = Σ (the card's games in a deck × that deck's average) / the card's games
-    against its decks = the card's win rate in those decks − its decks
+    average card in those decks = Σ (the card's games in a deck × that deck's average) / the card's games
+    difference = the card's win rate in those decks − the average card in those decks
+
+- The page names the three figures "Card win rate", "Average card in those
+  decks" and "Difference", under the heading "In the decks that play this
+  card". The three stay together in the table, the hover card and the Compare
+  tab: readers did not understand the difference when it stood alone.
+- A card can have a figure in a deck of another colour. Such decks splash
+  the card; the cell's note says so.
 
 - The decks are the 15 kinds that 17lands gives figures for: one colour and
   each colour pair, over all runs. `scripts/live.py` writes the games and

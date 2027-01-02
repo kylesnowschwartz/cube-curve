@@ -253,10 +253,16 @@ function startTip(name, types, value) {
 function addDeckLines(add, name) {
   const byDeck = deckFacts(name, chosen.measure === 1);
   if (!byDeck) return;
-  add("In its decks", `${percent(byDeck.rate)}, all runs`);
-  add("Its decks win", percent(byDeck.decks));
+  // The difference means nothing alone: the three lines stay together, under
+  // a heading that says which decks.
+  const head = document.createElement("dt");
+  head.className = "tip-head";
+  head.textContent = "In the decks that play it, all runs";
+  tip.querySelector("dl").append(head);
+  add("Card win rate", percent(byDeck.rate));
+  add("Average card in those decks", percent(byDeck.decks));
+  add("Difference", `${signed(byDeck.gap)} points${byDeck.clear ? "" : ", inside the margin"}`);
   if (byDeck.covered < FEW_COVERED) add("Games covered", `${percent(byDeck.covered, 0)}, low`);
-  add("Against its decks", `${signed(byDeck.gap)} points${byDeck.clear ? "" : ", inside the margin"}`);
 }
 
 // The hover card of a card that the loaded file does not have, such as a
@@ -284,10 +290,10 @@ function fillTip(row) {
   if (chosen.measure !== 0) add("Win rate in hand", rate(facts.hand));
   if (chosen.measure !== 1) add("Win rate in deck", rate(facts.deck));
   add("Against average", d.gap);
-  addDeckLines(add, d.name);
   if (alike !== null && hot === d.i) add("Not clearly different", `${alike} card${alike === 1 ? "" : "s"}`);
   add("Sample", d.sample);
   add("Average pick", d.pick);
+  addDeckLines(add, d.name);
 
   // The wheel chart is empty for a card with too few picks.
   if (tip.dataset.card !== `${loaded}/${d.i}`) {
@@ -810,9 +816,9 @@ function compareTable(cards, pick) {
     row("Rank, all cards", (card) => (has(card.hand) ? card.hand.rank : null), (card) => `${card.hand.rank} of ${card.hand.count}<span class="sub2">tier ${card.hand.tier}</span>`, -1),
     row("Win rate in deck", value("deck"), (card) => percent(card.deck.value), 1),
     // The three figures of the By deck tab, on the chosen win rate: the third is the first minus the second.
-    row(`In its decks, all runs<span class="sub2">win rate ${inDeck ? "in deck" : "in hand"}</span>`, (card) => byDeck(card)?.rate ?? null, (card, rate) => `${percent(rate)}<span class="sub2">${percent(byDeck(card).covered, 0)} of its games</span>`),
-    row("Its decks win", (card) => byDeck(card)?.decks ?? null, (card, decks) => percent(decks)),
-    row("Against its decks", (card) => byDeck(card)?.gap ?? null, (card, gap) => `${signed(gap)} points<span class="sub2">${byDeck(card).clear ? "outside" : "inside"} the margin of ${points(byDeck(card).margin)}</span>`, 1),
+    row(`Card win rate<span class="sub2">in the decks that play it, all runs, ${inDeck ? "in deck" : "in hand"}</span>`, (card) => byDeck(card)?.rate ?? null, (card, rate) => `${percent(rate)}<span class="sub2">${percent(byDeck(card).covered, 0)} of its games</span>`),
+    row("Average card in those decks", (card) => byDeck(card)?.decks ?? null, (card, decks) => percent(decks)),
+    row("Difference", (card) => byDeck(card)?.gap ?? null, (card, gap) => `${signed(gap)} points<span class="sub2">${byDeck(card).clear ? "outside" : "inside"} the margin of ${points(byDeck(card).margin)}</span>`, 1),
     row("Main deck rate", value("main"), (card) => percent(card.main.value), 1),
     row("Average pick", value("pick"), (card) => card.pick.value.toFixed(2)),
     row(`<label>Wheels if seen at pick <select class="compare-pick">${[1, 2, 3, 4, 5, 6, 7].map((at) => `<option${at === pick ? " selected" : ""}>${at}</option>`).join("")}</select></label>`, (card) => (card.wheel ? card.wheel[pick - 1] : null), (card, chance) => esc(wheelPercent(chance)), 1),
@@ -913,7 +919,7 @@ const deckReady = fetch("data/by-deck.json")
   })
   .catch(() => {});
 
-// One card against its decks. `inDeck` takes the games with the card in the
+// One card and the average card of the decks that play it. `inDeck` takes the games with the card in the
 // deck; otherwise the games with the card in hand. Null without a cell.
 //   cells    for each kind of deck with enough games: the card's rate, the
 //            deck's average, the gap, and whether the gap is outside the margin
@@ -964,7 +970,7 @@ function gapCell(gap, clear, title, extra = "") {
   return `<td class="n gap ${clear ? `clear ${side}` : "unclear"}${extra}"${tint} title="${esc(title)}">${signed(gap)}</td>`;
 }
 
-// The order of the By deck table: "gap" (against its decks), "rate", "decks",
+// The order of the By deck table: "gap" (the difference), "rate", "decks",
 // or the key of one kind of deck. The highest value is first, or the lowest
 // with `deckUp`. A card with no figure in that column is last in both orders.
 const DECK_SUMS = ["gap", "rate", "decks"];
@@ -1079,11 +1085,11 @@ function drawDecks() {
   const sort = (key, label, title) => `<button type="button" class="sort${by === key ? ` on${up ? " up" : ""}` : ""}" data-by="${key}" title="${esc(title)}">${label}</button>`;
   const sorted = (key) => ` aria-sort="${by === key ? (up ? "ascending" : "descending") : "none"}"`;
   const groups = `<colgroup><col></colgroup><colgroup span="4"></colgroup>${shown.length ? `<colgroup span="${shown.length}"></colgroup>` : ""}`;
-  let head = `<tr class="groups"><th></th><th scope="colgroup" colspan="4">Its decks together</th>${shown.length ? `<th scope="colgroup" colspan="${shown.length}" class="first-deck">Points against the average of each kind of deck</th>` : ""}</tr>`;
+  let head = `<tr class="groups"><th></th><th scope="colgroup" colspan="4">In the decks that play this card</th>${shown.length ? `<th scope="colgroup" colspan="${shown.length}" class="first-deck">The same difference in each kind of deck, in points</th>` : ""}</tr>`;
   head += '<tr class="cols"><th scope="col">Card</th>';
-  head += `<th scope="col" class="n"${sorted("rate")}>${sort("rate", "In its<br>decks", "Sort by the win rate in its decks")}</th>`;
-  head += `<th scope="col" class="n"${sorted("decks")}>${sort("decks", "Its decks<br>win", "Sort by what its decks win")}</th>`;
-  head += `<th scope="col" class="n"${sorted("gap")}>${sort("gap", "Against<br>its decks", "Sort by the win rate against its decks")}</th>`;
+  head += `<th scope="col" class="n"${sorted("rate")}>${sort("rate", "Card<br>win rate", "Sort by the card's win rate in the decks that play it")}</th>`;
+  head += `<th scope="col" class="n"${sorted("decks")}>${sort("decks", "Average card<br>in those decks", "Sort by the win rate of the average card in those decks")}</th>`;
+  head += `<th scope="col" class="n"${sorted("gap")}>${sort("gap", "Difference", "Sort by the difference: the card's win rate minus the average card's, in points")}</th>`;
   head += '<th scope="col" class="n">Games<br>covered</th>';
   shown.forEach((deck, at) => {
     const label = `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, deck.key)}</svg><span class="letters" aria-hidden="true">${deck.key}</span><span class="sr">${esc(deckName(deck.key))} decks, average </span><span class="sub2">${percent(deck.base[inDeck ? 1 : 0])}</span>`;
@@ -1106,13 +1112,15 @@ function drawDecks() {
     }
     const few = facts.covered < FEW_COVERED;
     body += `<td class="n">${percent(facts.rate)}</td><td class="n">${percent(facts.decks)}</td>`;
-    body += gapCell(facts.gap, facts.clear, `${name}: ${percent(facts.rate)} in its decks, which win ${percent(facts.decks)} on average. ${facts.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(facts.margin)}.${few ? " These figures are from less than half of its games." : ""}`);
+    body += gapCell(facts.gap, facts.clear, `${name} wins ${percent(facts.rate)} in the decks that play it. The average card in those decks wins ${percent(facts.decks)}. ${facts.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(facts.margin)}.${few ? " These figures are from less than half of its games." : ""}`);
     body += `<td class="n"${few ? ' title="These figures use less than half of the games of this card. The rest are in decks of three or more colours, or in a kind of deck for which 17lands gives no win rate of the card."' : ""}>${percent(facts.covered, 0)}${few ? " · low" : ""}</td>`;
     shown.forEach((deck, at) => {
       const cell = cellOf(facts, deck.key);
       const first = at ? "" : " first-deck";
+      // A deck of other colours can splash the card.
+      const splash = colors && ![...colors].every((colour) => deck.key.includes(colour)) ? ` These decks splash ${name}.` : "";
       body += cell
-        ? gapCell(cell.gap, cell.clear, `${name} in ${deckName(deck.key)} decks: ${percent(cell.rate)} of ${cell.games.toLocaleString("en")} games, against the deck's ${percent(cell.base)}. ${cell.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(cell.margin)}.`, first)
+        ? gapCell(cell.gap, cell.clear, `${name} in ${deckName(deck.key)} decks: ${percent(cell.rate)} of ${cell.games.toLocaleString("en")} games, against the deck's ${percent(cell.base)}. ${cell.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(cell.margin)}.${splash}`, first)
         : `<td class="n gap none${first}"></td>`;
     });
     body += "</tr>";

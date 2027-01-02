@@ -24,8 +24,8 @@ on screen and one column for each kind of deck that plays those cards. A
 cell is the card's win rate in that deck minus the average of that deck, in
 points, with a tint when the gap is outside the 9-in-10 margin. The head of
 a column has the deck's average. Three more columns sum the row: the card's
-win rate in its decks, what those decks win, and the first minus the second
-("Against its decks"). The hover card and the Compare tab show the last two
+win rate in the decks that play it, the win rate of the average card in
+those decks, and the first minus the second ("Difference"). The hover card and the Compare tab show the last two
 for each card.
 
 Three advisers (Claude, Codex and Gemini), each without the others' answers,
@@ -87,3 +87,15 @@ parts (2027-01-02):
 - 17lands gave permission for the data on the page
   ([record 8](0008-17lands-data.md)). This tab shows figures worked out from
   that data, per kind of deck. Kyle has not asked 17lands about it.
+- The three figures were first named "In its decks", "Its decks win" and
+  "Against its decks". Kyle could not read the third, and a reader with no
+  context read it as a match against an opponent. We tested 12 other labels
+  on readers that saw one label each. No label was understood when the
+  difference stood alone; each was understood beside the two win rates. So
+  the names are plain ("Card win rate", "Average card in those decks",
+  "Difference"), the heading says which decks, and the three always stand
+  together. "Deckmates" was not a known word. "Average card wins" was read as
+  the average of the whole cube.
+- "How to read this" is one question, one worked example with example
+  values, and one rule for a pick. The first text explained the formulas and
+  the controls and had no example.

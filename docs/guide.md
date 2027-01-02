@@ -180,10 +180,10 @@ A win rate belongs to a card and to the decks that play it. Suppose that one col
 The By deck tab separates the two. For each kind of deck d (one colour, or a colour pair) we take the average win rate of its cards, μ_d. For a card with n_d games and a win rate of p_d in deck d:
 
     cell_d            = p_d − μ_d
-    its decks win     = Σ n_d μ_d / Σ n_d
-    against its decks = Σ n_d p_d / Σ n_d − Σ n_d μ_d / Σ n_d
+    average card in those decks = Σ n_d μ_d / Σ n_d
+    difference                  = Σ n_d p_d / Σ n_d − Σ n_d μ_d / Σ n_d
 
-In the example, the first card has 60% against 60%: a gap of 0. The second card has a gap of +1 in each of its decks, and +1 against its decks.
+In the example, the first card has 60% against 60%: a gap of 0. The second card has a gap of +1 in each of its decks, and a difference of +1 over its decks together.
 
 We tint a cell when the gap is outside the 9-in-10 margin of the card's rate in that deck, 1.645 √(p_d (1 − p_d) / n_d). We do not adjust these rates for sample size. Many cells have a few hundred games, and the margin already says which of them to trust: a figure with no tint is not separated from the deck's average.
 
@@ -194,9 +194,10 @@ More cells are below the average than above it. One cause is the average itself:
 What to read:
 
 - **A row of tints of one kind** is a card that is above, or below, the average in each deck that plays it. That is a statement about the card.
-- **A card near 0 with a high "Its decks win"** is an average card of a strong deck. Take it if you are in that deck. Its win rate over all decks says little about it in another deck.
+- **A card with a difference near 0 and a high "Average card in those decks"** is an average card of a strong deck. Take it if you are in that deck. Its win rate over all decks says little about it in another deck.
 - **A row with both kinds of tint** is a card that depends on its deck.
 - **An empty cell** is a kind of deck that does not play the card enough for a figure.
+- **A figure in a deck of another colour** is from decks that splash the card.
 
 The figures have four limits. They cover decks of one or two colours, and "Games covered" gives the share of the card's games that the figures use; a card that is mostly in decks of three colours has a row from a small part of its games, and 17lands gives no win rate for some small samples. They cover all runs, because one kind of deck has too few games in two weeks, so they include games from earlier card lists. A negative figure is not a weak card: it is a card below the average of its own decks, and those can be the best decks. And a card that makes its deck good raises the average that we set it against, so the figure undervalues it.
 

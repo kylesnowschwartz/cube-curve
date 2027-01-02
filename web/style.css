@@ -351,6 +351,7 @@ svg.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; ve
 .tip-value { font-size: 20px; font-weight: 600; margin-top: 4px; }
 .tip dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 4px 0 0; }
 .tip dt { color: var(--ink-2); }
+.tip dt.tip-head { grid-column: 1 / -1; margin-top: 6px; color: var(--ink); font-weight: 600; }
 .tip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .tip-wheel { display: grid; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--grid); }
 .tip-wheel[hidden] { display: none; }
