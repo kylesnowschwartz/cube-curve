@@ -23,6 +23,8 @@
   --over: rgba(214, 130, 0, 0.12);
   --under-ink: #0b6f78;
   --over-ink: #9a5b00;
+  --gap-up: #0d8a94;
+  --gap-down: #d97200;
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -48,6 +50,8 @@
   --over: rgba(240, 160, 40, 0.11);
   --under-ink: #6fd3dc;
   --over-ink: #f0b35a;
+  --gap-up: #6fd3dc;
+  --gap-down: #f0b35a;
   }
 }
 /* The sun and moon button sets data-theme on the page, which wins over the
@@ -77,6 +81,8 @@ html[data-theme="light"] .viz-root {
   --over: rgba(214, 130, 0, 0.12);
   --under-ink: #0b6f78;
   --over-ink: #9a5b00;
+  --gap-up: #0d8a94;
+  --gap-down: #d97200;
 }
 html[data-theme="dark"] .viz-root {
   color-scheme: dark;
@@ -101,6 +107,8 @@ html[data-theme="dark"] .viz-root {
   --over: rgba(240, 160, 40, 0.11);
   --under-ink: #6fd3dc;
   --over-ink: #f0b35a;
+  --gap-up: #6fd3dc;
+  --gap-down: #f0b35a;
 }
 
 * { box-sizing: border-box; }
@@ -255,23 +263,55 @@ svg .tier-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -
 .finding svg .dot:not(.found):not(.hot), .finding svg .range { opacity: 0.18; }
 .finding svg text.name { opacity: 0.25; }
 
-/* By deck: a card against the average of each kind of deck. A tint marks a
-   gap outside the margin; its strength is the size of the gap. */
-.bydeck-table { width: auto; min-width: 100%; }
+/* By deck: a card against the average of each kind of deck. A tint and a
+   heavier figure mark a gap outside the margin; the strength of the tint is
+   the size of the gap. */
+.bydeck-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 8px 0 0; font-size: 12px; }
+.bydeck-bar p { margin: 0; }
+#bydeck.scroll { max-height: 75vh; }
+.bydeck-table { width: auto; }
 .bydeck-table td, .bydeck-table th { text-align: right; font-variant-numeric: tabular-nums; }
-.bydeck-table th:first-child { text-align: left; }
-.bydeck-table tbody th { position: static; color: var(--ink); font-size: 13px; cursor: default; }
-.bydeck-table tbody th.hot { text-decoration: underline; }
-.bydeck-table thead th { vertical-align: bottom; }
-.bydeck-table th.deck .sw { margin-right: 0; }
+.bydeck-table thead th { vertical-align: bottom; white-space: normal; z-index: 2; }
+.bydeck-table thead .groups th { top: 0; height: 24px; box-sizing: border-box; padding: 5px 10px; line-height: 14px; text-align: left; white-space: nowrap; border-bottom: 0; }
+.bydeck-table thead .cols th { top: 24px; }
+.bydeck-table thead .cols th.n { min-width: 56px; }
+/* The names stay in view when the table moves sideways. */
+.bydeck-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); }
+.bydeck-table thead th:first-child { z-index: 3; }
+.bydeck-table tbody th { z-index: 1; color: var(--ink); font-size: 13px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.bydeck-table .pick { margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--ink); }
+.bydeck-table .card-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+.bydeck-table button.card-name { cursor: pointer; }
+.bydeck-table button.card-name:hover, .bydeck-table th.hot .card-name { text-decoration: underline; }
+.bydeck-table button.card-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bydeck-table tr.picked .card-name { font-weight: 700; }
+.bydeck-table th.deck .sort { text-decoration: none; }
+.bydeck-table th.deck .sw { display: block; margin: 0 0 2px auto; }
+.bydeck-table th.deck .letters { color: var(--ink); }
 .bydeck-table .sub2 { display: block; font-size: 11px; font-weight: 400; }
-.bydeck-table .gap.up { background: color-mix(in srgb, var(--under-ink) var(--t), transparent); }
-.bydeck-table .gap.down { background: color-mix(in srgb, var(--over-ink) var(--t), transparent); }
-.bydeck-table .gap.unclear, .bydeck-table .few { color: var(--ink-2); }
+.bydeck-table .first-deck { border-left: 1px solid var(--axis); }
+/* A thin edge in the panel's colour keeps tinted cells apart. */
+.bydeck-table td.gap { border: 1px solid var(--surface); }
+.bydeck-table td.gap.first-deck { border-left-color: var(--axis); }
+.bydeck-table .gap.clear { font-weight: 600; }
+.bydeck-table .gap.up { background-color: color-mix(in srgb, var(--gap-up) var(--t), transparent); }
+.bydeck-table .gap.down { background-color: color-mix(in srgb, var(--gap-down) var(--t), transparent); }
+.bydeck-table .gap.unclear { color: var(--ink-2); }
+/* The row under the pointer: a wash over each cell, which keeps the tints. */
+.bydeck-table tbody tr:hover > * { background-image: linear-gradient(var(--wash), var(--wash)); }
 .key.gap { width: 14px; height: 10px; border-top: 0; border-radius: 2px; }
-.key.gap.up { background: color-mix(in srgb, var(--under-ink) 40%, transparent); }
-.key.gap.down { background: color-mix(in srgb, var(--over-ink) 40%, transparent); }
+.key.gap.up { background: color-mix(in srgb, var(--gap-up) 35%, transparent); }
+.key.gap.down { background: color-mix(in srgb, var(--gap-down) 35%, transparent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+th .sort.on.up::after { content: " ▴"; }
+/* In a deck column the mark of the order is beside the letters. */
+.bydeck-table th.deck .sort.on::after { content: none; }
+.bydeck-table th.deck .sort.on .letters::after { content: " ▾"; }
+.bydeck-table th.deck .sort.on.up .letters::after { content: " ▴"; }
+/* The hover card with the picture and the name only. */
+.tip.picture { flex-direction: column; }
+.tip.picture .tip-text { width: 200px; }
+.tip.picture .tip-text > :not(.tip-name) { display: none; }
 
 /* Table. */
 .scroll { max-height: 480px; overflow: auto; margin-top: 8px; border-top: 1px solid var(--grid); }

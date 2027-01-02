@@ -220,6 +220,7 @@ function setHot(id) {
 }
 
 function fillTip(row) {
+  tip.classList.remove("picture");
   const d = row.dataset;
   tip.querySelector(".tip-name").textContent = d.name;
   tip.querySelector(".tip-types").textContent = d.types;
@@ -249,6 +250,7 @@ function fillTip(row) {
   if (byDeck) {
     add("In its decks", `${percent(byDeck.rate)}, all runs`);
     add("Its decks win", percent(byDeck.decks));
+    if (byDeck.covered < FEW_COVERED) add("Games covered", `${percent(byDeck.covered, 0)}, low`);
     add("Against its decks", `${signed(byDeck.gap)} points${byDeck.clear ? "" : ", inside the margin"}`);
   }
   if (alike !== null && hot === d.i) add("Not clearly different", `${alike} card${alike === 1 ? "" : "s"}`);
@@ -413,7 +415,9 @@ function placeTipByRow(row) {
 }
 
 function hideTip() {
-  const mark = pinned !== null && pinned !== closedFor && visibleMark(pinned);
+  delete tip.dataset.open;
+  // In the By deck tab the card of the one found card would cover its own row.
+  const mark = pinned !== null && pinned !== closedFor && openTabName() !== "decks" && visibleMark(pinned);
   const row = mark && rowOf(pinned);
   tip.classList.toggle("pinned", Boolean(row));
   if (!row) {
@@ -916,100 +920,165 @@ function signed(share) {
   return text === "0.0" ? text : `${share < 0 ? "−" : "+"}${text}`;
 }
 
-// The cell of one gap: the figure in points, with a tint when the gap is
-// outside the margin. The tint is stronger for a larger gap, up to 5 points.
+// The cell of one gap: the figure in points, with a tint and a heavier figure
+// when the gap is outside the margin. The tint is stronger for a larger gap,
+// up to 5 points.
 function gapCell(gap, clear, title, extra = "") {
   const side = gap < 0 ? "down" : "up";
-  const tint = clear ? ` style="--t:${(12 + Math.min(1, Math.abs(gap) / 0.05) * 38).toFixed(0)}%"` : "";
+  const tint = clear ? ` style="--t:${(20 + Math.min(1, Math.abs(gap) / 0.05) * 25).toFixed(0)}%"` : "";
   return `<td class="n gap ${clear ? `clear ${side}` : "unclear"}${extra}"${tint} title="${esc(title)}">${signed(gap)}</td>`;
 }
 
 // The order of the By deck table: "gap" (against its decks), "rate", "decks",
-// or the key of one kind of deck. The highest value is first.
+// or the key of one kind of deck. The highest value is first, or the lowest
+// with `deckUp`. A card with no figure in that column is last in both orders.
+const DECK_SUMS = ["gap", "rate", "decks"];
 let deckSort = "gap";
+let deckUp = false;
+let deckOnly = false; // true: the rows are the cards of the Compare tab
 function drawDecks() {
   const box = $("bydeck");
   if (!chosen || $("panel-decks").hidden) return;
+  $("bydeck-only").checked = deckOnly;
+  $("bydeck-count").textContent = `(${compared.length})`;
   if (!deckData) {
     box.innerHTML = '<p class="compare-empty">No figures for each kind of deck. Run "just fetch" first.</p>';
     return;
   }
   const inDeck = chosen.measure === 1;
-  const what = inDeck ? "in the deck" : "in hand";
-  $("bydeck-note").textContent = `All runs to ${deckData.end}, win rate with the card ${what}, not adjusted for sample size.`;
+  $("bydeck-note").innerHTML = `<strong>All runs</strong> to ${esc(deckData.end)}, whatever the Dates choice. Win rate with the card ${inDeck ? "in the deck" : "in hand"}, not adjusted for sample size.`;
   const text = find.value.trim().toLowerCase();
+  const inTable = new Map(Array.from($("table").querySelectorAll("tbody tr[data-name]"), (row) => [row.dataset.name, row.dataset.i]));
   const rows = [];
-  for (const row of $("table").querySelectorAll("tbody tr[data-name]")) {
-    const name = row.dataset.name;
+  for (const name of deckOnly ? compared : inTable.keys()) {
     const facts = deckFacts(name, inDeck);
-    if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: row.dataset.i, colors: factsOf(name).colors, facts });
+    if (facts && (!text || name.toLowerCase().includes(text))) rows.push({ name, i: inTable.get(name) ?? null, colors: factsOf(name).colors, facts });
   }
   if (!rows.length) {
-    box.innerHTML = `<p class="compare-empty">${text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck."}</p>`;
+    const said = deckOnly && !compared.length ? "No card is in Compare. Tick the box of a card to add it." : text ? "No card of that name has figures for a kind of deck." : "No card in this view has figures for a kind of deck.";
+    box.innerHTML = `<p class="compare-empty">${said}</p>`;
     return;
   }
   // A kind of deck has a column when it holds a real share of one shown card's games.
   // With a few cards on screen, each kind of deck that counts in a row's figures has a column.
   const least = rows.length <= MOST_COMPARED ? 0 : SHOWN_SHARE;
   const shown = deckData.decks.filter((deck) => rows.some(({ facts }) => facts.cells.some((cell) => cell.deck === deck.key && cell.games >= least * facts.games)));
-  if (!["gap", "rate", "decks"].includes(deckSort) && !shown.some((deck) => deck.key === deckSort)) deckSort = "gap";
+  if (!DECK_SUMS.includes(deckSort) && !shown.some((deck) => deck.key === deckSort)) deckSort = "gap";
   const cellOf = (facts, key) => facts.cells.find((cell) => cell.deck === key);
-  const order = (facts) => (["gap", "rate", "decks"].includes(deckSort) ? facts[deckSort] : (cellOf(facts, deckSort)?.gap ?? -Infinity));
-  rows.sort((a, b) => order(b.facts) - order(a.facts) || a.name.localeCompare(b.name));
+  const order = (facts) => (DECK_SUMS.includes(deckSort) ? facts[deckSort] : cellOf(facts, deckSort)?.gap);
+  rows.sort((a, b) => {
+    const x = order(a.facts);
+    const y = order(b.facts);
+    const byValue = x === undefined || y === undefined ? (x === undefined) - (y === undefined) : deckUp ? x - y : y - x;
+    return byValue || a.name.localeCompare(b.name);
+  });
 
-  const sort = (by, label, title) => `<button type="button" class="sort${deckSort === by ? " on" : ""}" data-by="${by}" title="${esc(title)}">${label}</button>`;
-  const sorted = (by) => ` aria-sort="${deckSort === by ? "descending" : "none"}"`;
-  let head = '<tr><th scope="col">Card</th>';
-  head += `<th scope="col" class="n"${sorted("rate")}>${sort("rate", "In its decks", "Sort by the win rate in its decks")}</th>`;
-  head += `<th scope="col" class="n"${sorted("decks")}>${sort("decks", "Its decks win", "Sort by what its decks win")}</th>`;
-  head += `<th scope="col" class="n"${sorted("gap")}>${sort("gap", "Against its decks", "Sort by the win rate against its decks")}</th>`;
-  head += '<th scope="col" class="n">Games covered</th>';
-  for (const deck of shown) {
-    const label = `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, deck.key)}</svg><span class="sr">${esc(deckName(deck.key))} decks</span>`;
-    head += `<th scope="col" class="n deck"${sorted(deck.key)}>${sort(deck.key, label, `Sort by the win rate against ${deckName(deck.key)} decks`)}<span class="sub2" title="The average win rate of a card in ${esc(deckName(deck.key))} decks">${percent(deck.base[inDeck ? 1 : 0])}</span></th>`;
-  }
+  const sort = (by, label, title) => `<button type="button" class="sort${deckSort === by ? ` on${deckUp ? " up" : ""}` : ""}" data-by="${by}" title="${esc(title)}">${label}</button>`;
+  const sorted = (by) => ` aria-sort="${deckSort === by ? (deckUp ? "ascending" : "descending") : "none"}"`;
+  let head = `<tr class="groups"><th></th><th scope="colgroup" colspan="4">Its decks together</th>${shown.length ? `<th scope="colgroup" colspan="${shown.length}" class="first-deck">Points against the average of each kind of deck</th>` : ""}</tr>`;
+  head += '<tr class="cols"><th scope="col">Card</th>';
+  head += `<th scope="col" class="n"${sorted("rate")}>${sort("rate", "In its<br>decks", "Sort by the win rate in its decks")}</th>`;
+  head += `<th scope="col" class="n"${sorted("decks")}>${sort("decks", "Its decks<br>win", "Sort by what its decks win")}</th>`;
+  head += `<th scope="col" class="n"${sorted("gap")}>${sort("gap", "Against<br>its decks", "Sort by the win rate against its decks")}</th>`;
+  head += '<th scope="col" class="n">Games<br>covered</th>';
+  shown.forEach((deck, at) => {
+    const label = `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, deck.key)}</svg><span class="letters" aria-hidden="true">${deck.key}</span><span class="sr">${esc(deckName(deck.key))} decks, average </span><span class="sub2">${percent(deck.base[inDeck ? 1 : 0])}</span>`;
+    head += `<th scope="col" class="n deck${at ? "" : " first-deck"}"${sorted(deck.key)}>${sort(deck.key, label, `${deckName(deck.key)} decks. The average card of these decks wins ${percent(deck.base[inDeck ? 1 : 0])}. Press to sort.`)}</th>`;
+  });
   head += "</tr>";
 
   let body = "";
   for (const { name, i, colors, facts } of rows) {
     const few = facts.covered < FEW_COVERED;
-    body += `<tr><th scope="row" data-i="${esc(i)}" data-name="${esc(name)}"><svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, colors)}</svg>${esc(name)}</th>`;
+    const picked = compared.includes(name);
+    body += `<tr${picked ? ' class="picked"' : ""}><th scope="row"${i === null ? "" : ` data-i="${esc(i)}"`} data-name="${esc(name)}">`;
+    body += `<input type="checkbox" class="pick" aria-label="${esc(`Compare ${name}`)}" title="Add to Compare, or remove"${picked ? " checked" : ""}>`;
+    body += `<svg class="sw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${disc(6, 6, 5.5, colors)}</svg>`;
+    body += i === null ? `<span class="card-name">${esc(name)}</span></th>` : `<button type="button" class="card-name" title="Open this card">${esc(name)}</button></th>`;
     body += `<td class="n">${percent(facts.rate)}</td><td class="n">${percent(facts.decks)}</td>`;
-    body += gapCell(
-      facts.gap,
-      facts.clear,
-      `${name}: ${percent(facts.rate)} in its decks, which win ${percent(facts.decks)} on average. ${facts.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(facts.margin)}.`,
-      few ? " few" : "",
-    );
-    body += `<td class="n${few ? " few" : ""}"${few ? ' title="Less than half of this card\'s games are in decks of one or two colours. The figures leave out the rest."' : ""}>${percent(facts.covered, 0)}</td>`;
-    for (const deck of shown) {
+    body += gapCell(facts.gap, facts.clear, `${name}: ${percent(facts.rate)} in its decks, which win ${percent(facts.decks)} on average. ${facts.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(facts.margin)}.${few ? " These figures are from less than half of its games." : ""}`);
+    body += `<td class="n"${few ? ' title="Less than half of the games of this card are in decks of one or two colours. The figures leave out the rest."' : ""}>${percent(facts.covered, 0)}${few ? " · low" : ""}</td>`;
+    shown.forEach((deck, at) => {
       const cell = cellOf(facts, deck.key);
+      const first = at ? "" : " first-deck";
       body += cell
-        ? gapCell(
-            cell.gap,
-            cell.clear,
-            `${name} in ${deckName(deck.key)} decks: ${percent(cell.rate)} of ${cell.games.toLocaleString("en")} games, against the deck's ${percent(cell.base)}. ${cell.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(cell.margin)}.`,
-          )
-        : '<td class="n gap none"></td>';
-    }
+        ? gapCell(cell.gap, cell.clear, `${name} in ${deckName(deck.key)} decks: ${percent(cell.rate)} of ${cell.games.toLocaleString("en")} games, against the deck's ${percent(cell.base)}. ${cell.clear ? "Outside" : "Inside"} the 9-in-10 margin of ${points(cell.margin)}.`, first)
+        : `<td class="n gap none${first}"></td>`;
+    });
     body += "</tr>";
   }
   box.innerHTML = `<table class="bydeck-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 
+// In this table the full hover card would cover the rows that the reader
+// compares. Pointing at a name shows the card's picture beside the table; a
+// press on the name opens the full card under its row.
+function showDeckPicture(mark) {
+  const row = rowOf(mark.dataset.i);
+  if (!row) return hideTip();
+  setHot(mark.dataset.i);
+  fillTip(row);
+  tip.classList.remove("pinned");
+  tip.classList.add("picture");
+  tip.hidden = false;
+  const name = mark.getBoundingClientRect();
+  const box = tip.getBoundingClientRect();
+  const left = name.left - box.width - 10;
+  tip.style.left = `${left >= 8 ? left : Math.min(innerWidth - box.width - 8, name.right + 10)}px`;
+  tip.style.top = `${Math.max(8, Math.min(name.top + name.height / 2 - box.height / 2, innerHeight - box.height - 8))}px`;
+}
+function openDeckCard(mark) {
+  const row = rowOf(mark.dataset.i);
+  if (!row) return;
+  setHot(mark.dataset.i);
+  fillTip(row);
+  tip.classList.add("pinned");
+  tip.dataset.open = "deck";
+  placeTipByRow(mark.closest("tr"));
+}
+
 $("bydeck").addEventListener("click", (event) => {
   const button = event.target.closest(".sort");
   if (button) {
+    deckUp = deckSort === button.dataset.by ? !deckUp : false;
     deckSort = button.dataset.by;
     drawDecks();
     keepAddress();
     return;
   }
   const card = event.target.closest("th[data-name]");
-  if (card && event.shiftKey) addCompared(card.dataset.name);
+  if (!card || event.target.closest(".pick")) return;
+  if (event.shiftKey) {
+    addCompared(card.dataset.name);
+    drawDecks();
+  } else if (event.target.closest("button.card-name")) {
+    // The page closes an open card on a press outside it: keep this press from that.
+    event.stopPropagation();
+    openDeckCard(card);
+  }
 });
-$("bydeck").addEventListener("pointermove", point);
-$("bydeck").addEventListener("pointerleave", hideTip);
+$("bydeck").addEventListener("change", (event) => {
+  const box = event.target.closest(".pick");
+  if (!box) return;
+  const name = box.closest("th").dataset.name;
+  if (box.checked) addCompared(name);
+  else removeCompared(name);
+  drawDecks();
+});
+$("bydeck").addEventListener("pointermove", (event) => {
+  if (tip.dataset.open === "deck") return;
+  const mark = event.target.closest("th[data-i]");
+  if (mark) showDeckPicture(mark);
+  else hideTip();
+});
+$("bydeck").addEventListener("pointerleave", () => {
+  if (tip.dataset.open !== "deck") hideTip();
+});
+$("bydeck-only").addEventListener("change", (event) => {
+  deckOnly = event.target.checked;
+  drawDecks();
+  keepAddress();
+});
 
 // ---------------------------------------------------------------- search --
 
@@ -1421,6 +1490,8 @@ function readAddress() {
   tableSort = asked.get("sort") === "wheel" ? "wheel" : "rank";
   const by = asked.get("by") ?? "";
   deckSort = ["rate", "decks"].includes(by) || /^[WUBRG]{1,2}$/.test(by) ? by : "gap";
+  deckUp = asked.get("order") === "up";
+  deckOnly = asked.get("rows") === "compared";
   comparePick = wholeNumber(asked.get("pick"), 1, 7, START_PICK);
   // With no card in the address, the list of this browser tab stays.
   if (asked.has("compare")) {
@@ -1447,6 +1518,8 @@ function keepAddress() {
   if (find.value.trim()) kept.set("find", find.value.trim());
   if (tableSort !== "rank") kept.set("sort", tableSort);
   if (deckSort !== "gap") kept.set("by", deckSort);
+  if (deckUp) kept.set("order", "up");
+  if (deckOnly) kept.set("rows", "compared");
   for (const name of compared) kept.append("compare", name);
   if (compared.length && comparePick !== START_PICK) kept.set("pick", String(comparePick));
   const text = kept.toString();

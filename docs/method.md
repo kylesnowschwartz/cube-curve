@@ -161,9 +161,17 @@ average card of that deck. The By deck tab takes the decks out.
   a column when it holds a tenth of the games of one card on screen. With
   four cards or fewer on screen, each kind of deck that counts in a row's
   figures has a column.
-- A tint marks a gap that is outside the 9-in-10 margin of the card's rate
-  (1.645 standard errors). The tint is stronger for a larger gap, up to 5
-  points. A figure with no tint is inside the margin.
+- A tint and a heavier figure mark a gap that is outside the 9-in-10 margin
+  of the card's rate (1.645 standard errors). The tint is stronger for a
+  larger gap, up to 5 points. A figure with no tint is inside the margin.
+- More cells are below the average than above it. One cause is that a card
+  with many games counts more in the average of its deck, and the cards
+  with many games are the better cards.
+- A box beside each name adds the card to the Compare tab. "Compared cards
+  only" makes those cards the rows, whatever the Cards choice. Pointing at
+  a name shows the card's picture beside the table, and a press on the name
+  opens the hover card under the row: the full hover card would cover the
+  rows that the reader compares.
 - The rates are not adjusted for sample size. The margin does that job here:
   a cell from few games has a wide margin and no tint.
 - "Games covered" is the share of the card's games in these 15 kinds of deck.

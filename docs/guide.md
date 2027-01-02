@@ -189,6 +189,8 @@ We tint a cell when the gap is outside the 9-in-10 margin of the card's rate in 
 
 We also tried a model that fits a value for each card and each deck together. It gave almost the same order as this subtraction, so we kept the subtraction, which a reader can check by hand.
 
+More cells are below the average than above it. One cause is the average itself: a card with many games counts more in it, and the cards with many games are the better cards. So the middle card of a deck is a little below the deck's average.
+
 What to read:
 
 - **A row of tints of one kind** is a card that is above, or below, the average in each deck that plays it. That is a statement about the card.

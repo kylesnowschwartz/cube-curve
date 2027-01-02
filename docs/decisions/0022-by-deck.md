@@ -31,6 +31,23 @@ for each card.
 Three advisers (Claude, Codex and Gemini), each without the others' answers,
 proposed this subtraction. Kyle asked for the grid form.
 
+After a design review by the same three advisers, in turn, the tab got these
+parts (2027-01-02):
+
+- A box beside each name adds the card to Compare, and "Compared cards only"
+  makes those cards the rows. Before, a reader could only set two cards
+  side by side when one search text found both.
+- Pointing at a name shows the card's picture beside the table, and a press
+  on the name opens the hover card. The full hover card covered six rows.
+- The names stay in view when the table moves sideways. The table is as
+  high as three quarters of the window.
+- A column has the deck's letters and its average. A heading over the deck
+  columns says what a cell is.
+- Light mode has stronger tints, the weakest tint is 20%, and a figure
+  outside the margin is heavier, so the tint is not the only sign.
+- A card with less than half of its games covered is labelled "low".
+- A second press on a column's name reverses the order.
+
 ## Rejected
 
 - **A grid of the win rates themselves.** It shows one bright red-white
