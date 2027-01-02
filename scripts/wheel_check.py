@@ -4,11 +4,16 @@ A card wheels when you see it in a pack, pass it, and the same pack comes back
 to you with the card still in it. In a pod of eight that is eight picks later.
 
 Reads data/raw/draft.csv.gz (the 2025 run of the cube).
-Writes data/wheel-check.json: for each card its average pick position and, for
-each pick at which a drafter saw it and passed it, how often it came back.
+Writes data/wheel-check.json: for each card its average pick position, the
+average pick at which it was last seen in a pack and, for each pick at which a
+drafter saw it and passed it, how often it came back.
 
 The page does not read this file. It exists to check and tune the wheel
-estimate in chart.blood, which has only the average pick position to work from.
+estimate in stats.blood. The live card data has no count of wheels. It has two
+figures for each card that this script also computes from the drafts: the
+average pick at which the card is taken, and the average pick at which it is
+last seen. The script fits the real wheel rate on those two and prints the
+constants.
 
 Run with: python3 -I scripts/wheel_check.py
 """
@@ -18,7 +23,6 @@ import gzip
 import json
 import math
 import pathlib
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -27,31 +31,68 @@ POD = 8
 LEAST_PICKS = 50
 
 
-def fit(cards, pick):
-    """The S-shaped curve for one pick: chance = 1 / (1 + exp(-(base + slope * average pick))).
+def solved(matrix, right):
+    """The solution of a small set of linear equations."""
+    n = len(right)
+    rows = [row[:] + [right[i]] for i, row in enumerate(matrix)]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda r: abs(rows[r][i]))
+        rows[i], rows[pivot] = rows[pivot], rows[i]
+        for r in range(n):
+            if r != i:
+                factor = rows[r][i] / rows[i][i]
+                for c in range(i, n + 1):
+                    rows[r][c] -= factor * rows[i][c]
+    return [rows[i][n] / rows[i][i] for i in range(n)]
 
-    Returns base, slope, and how far the curve is from the real rate of a
-    card: the middle card and the card worse than 9 in 10 (cards seen 1,000
-    times or more).
+
+def chance(weights, inputs):
+    return 1 / (1 + math.exp(-sum(w * x for w, x in zip(weights, inputs))))
+
+
+def fitted(rows):
+    """The weights of an S-shaped curve: chance = 1 / (1 + exp(-(w . inputs))).
+
+    Each row is the inputs of a card (the first is 1), how often it was seen
+    and passed, and how often it came back.
     """
-    rows = [(c["average_pick"], c["seen"][pick - 1], c["back"][pick - 1])
-            for c in cards if c["picks"] >= LEAST_PICKS and c["seen"][pick - 1]]
-    base = slope = 0.0
-    for _ in range(40):
-        g0 = g1 = h00 = h01 = h11 = 0.0
-        for x, n, k in rows:
-            q = 1 / (1 + math.exp(-(base + slope * x)))
-            g0 += k - n * q
-            g1 += (k - n * q) * x
+    size = len(rows[0][0])
+    weights = [0.0] * size
+    for _ in range(60):
+        slope = [0.0] * size
+        curve = [[1e-9 if i == j else 0.0 for j in range(size)] for i in range(size)]
+        for inputs, n, k in rows:
+            q = chance(weights, inputs)
             v = n * q * (1 - q)
-            h00 += v
-            h01 += v * x
-            h11 += v * x * x
-        bottom = h00 * h11 - h01 * h01
-        base += (h11 * g0 - h01 * g1) / bottom
-        slope += (h00 * g1 - h01 * g0) / bottom
-    off = sorted(abs(k / n - 1 / (1 + math.exp(-(base + slope * x)))) for x, n, k in rows if n >= 1000)
-    return base, slope, off[len(off) // 2], off[len(off) * 9 // 10]
+            for i in range(size):
+                slope[i] += (k - n * q) * inputs[i]
+                for j in range(size):
+                    curve[i][j] += v * inputs[i] * inputs[j]
+        weights = [w + step for w, step in zip(weights, solved(curve, slope))]
+    return weights
+
+
+def off(weights, rows):
+    """How far the curve is from the real rate of a card seen 1,000 times or
+    more: the middle card and the card worse than 9 in 10."""
+    gaps = sorted(abs(k / n - chance(weights, inputs)) for inputs, n, k in rows if n >= 1000)
+    return gaps[len(gaps) // 2], gaps[len(gaps) * 9 // 10]
+
+
+def rows_of(cards, pick, inputs):
+    return [(inputs(c), c["seen"][pick - 1], c["back"][pick - 1])
+            for c in cards if c["picks"] >= LEAST_PICKS and c["seen"][pick - 1]]
+
+
+def held_out(cards, pick, inputs):
+    """The error on cards that the fit did not see: fit on one half of the
+    cards, measure on the other half, and take the mean of the two ways."""
+    results = []
+    for half in (0, 1):
+        fit_on = rows_of([c for i, c in enumerate(cards) if i % 2 != half], pick, inputs)
+        test_on = rows_of([c for i, c in enumerate(cards) if i % 2 == half], pick, inputs)
+        results.append(off(fitted(fit_on), test_on))
+    return tuple(sum(r[i] for r in results) / 2 for i in range(2))
 
 
 def main():
@@ -71,11 +112,17 @@ def main():
         back = [[0] * 16 for _ in names]      # ... and still there a lap later
         picks = [0] * len(names)
         pick_total = [0] * len(names)
+        packs_with = [0] * len(names)         # packs in which a drafter saw the card
+        last_seen_total = [0] * len(names)    # the sum of the last pick at which they saw it
         first_pack_sizes = {}
 
         def settle(packs):
             for shown in packs.values():
+                last_seen = {}
                 for number, (cards, taken) in shown.items():
+                    for card in cards:
+                        if last_seen.get(card, -1) < number:
+                            last_seen[card] = number
                     later = shown.get(number + POD)
                     if later is None:
                         continue
@@ -85,6 +132,9 @@ def main():
                         seen[card][number + 1] += 1
                         if card in later[0]:
                             back[card][number + 1] += 1
+                for card, number in last_seen.items():
+                    packs_with[card] += 1
+                    last_seen_total[card] += number + 1
 
         current = None
         packs = {}
@@ -115,12 +165,13 @@ def main():
 
     cards = []
     for i, name in enumerate(names):
-        if picks[i] == 0:
+        if picks[i] == 0 or packs_with[i] == 0:
             continue
         cards.append({
             "name": name,
             "picks": picks[i],
             "average_pick": pick_total[i] / picks[i],
+            "average_seen": last_seen_total[i] / packs_with[i],
             "seen": seen[i][1:POD],
             "back": back[i][1:POD],
         })
@@ -132,11 +183,21 @@ def main():
     }, ensure_ascii=False), encoding="utf-8")
     print(f"{drafts} drafts, {most} picks in a pack, first pack sizes {first_pack_sizes}")
     print(f"wrote {OUT.relative_to(ROOT)}: {len(cards)} cards")
-    print("pick  base     slope   off: middle card, 9 in 10 cards")
+
+    def by_pick(card):
+        return [1, card["average_pick"]]
+
+    def by_both(card):
+        return [1, card["average_pick"], card["average_seen"]]
+
+    print("The estimate of the page: chance = 1 / (1 + exp(-(base + taken * average pick + seen * average last seen)))")
+    print("pick  base     taken    seen     off on held-out cards: middle card, 9 in 10 cards   (pick position alone)")
     for pick in range(1, POD):
-        base, slope, middle, most_cards = fit(cards, pick)
-        print(f"{pick}     {base:.4f}  {slope:.4f}  {middle:.3f}  {most_cards:.3f}")
+        base, taken, last_seen = fitted(rows_of(cards, pick, by_both))
+        middle, most_cards = held_out(cards, pick, by_both)
+        old_middle, old_most = held_out(cards, pick, by_pick)
+        print(f"{pick}     {base:.4f}  {taken:.4f}  {last_seen:.4f}   {middle:.3f}  {most_cards:.3f}   ({old_middle:.3f}  {old_most:.3f})")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

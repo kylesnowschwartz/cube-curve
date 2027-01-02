@@ -3,13 +3,13 @@ namespace cubecurve.chart
 /// Six red cards and one blue card. "Few Games" is under the least sample.
 priv fn sample() -> cubecurve.cards.Snapshot {
     let text = r#"{"label":"Test","start":"2025-11-06","end":"2025-11-19","games":9000,"cards":[
-        {"name":"Best","group":"R","types":"Creature","hand_games":4000,"hand_wins":2600,"picks":900,"pick_total":1800},
-        {"name":"Second","group":"R","colors":"WR","types":"Instant","hand_games":4000,"hand_wins":2580,"picks":900,"pick_total":2700},
-        {"name":"Minsc & Boo, <Timeless> \"Heroes\"","group":"R","types":"Planeswalker","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":900},
-        {"name":"Fourth","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":2180,"picks":900,"pick_total":5400},
-        {"name":"Worst","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":1700,"picks":900,"pick_total":9000},
+        {"name":"Best","group":"R","types":"Creature","hand_games":4000,"hand_wins":2600,"picks":900,"pick_total":1800,"seen_packs":2000,"seen_total":3000},
+        {"name":"Second","group":"R","colors":"WR","types":"Instant","hand_games":4000,"hand_wins":2580,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500},
+        {"name":"Minsc & Boo, <Timeless> \"Heroes\"","group":"R","types":"Planeswalker","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":900,"seen_packs":2000,"seen_total":1500},
+        {"name":"Fourth","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":2180,"picks":900,"pick_total":5400,"seen_packs":2000,"seen_total":9000},
+        {"name":"Worst","group":"R","types":"Sorcery","hand_games":4000,"hand_wins":1700,"picks":900,"pick_total":9000,"seen_packs":2000,"seen_total":15000},
         {"name":"Few Games","group":"R","types":"Sorcery","hand_games":20,"hand_wins":19,"picks":4,"pick_total":4},
-        {"name":"Blue One","group":"U","types":"Instant","hand_games":4000,"hand_wins":2100,"picks":900,"pick_total":3600}
+        {"name":"Blue One","group":"U","types":"Instant","hand_games":4000,"hand_wins":2100,"picks":900,"pick_total":3600,"seen_packs":2000,"seen_total":6000}
     ]}"#
     cubecurve.cards.parse(text) catch { std.json.Bad { .. } => cubecurve.cards.Snapshot {} }
 }
@@ -40,12 +40,12 @@ test "tiers follow the gaps" {
 
 test "the automatic count gives a card that stands apart its own tier" {
     let text = r#"{"label":"Test","start":"2025-11-06","end":"2025-11-19","games":9000,"cards":[
-        {"name":"Apart","group":"R","types":"Creature","hand_games":4000,"hand_wins":3000,"picks":900,"pick_total":1800},
-        {"name":"A","group":"R","types":"Instant","hand_games":4000,"hand_wins":2240,"picks":900,"pick_total":2700},
-        {"name":"B","group":"R","types":"Instant","hand_games":4000,"hand_wins":2230,"picks":900,"pick_total":2700},
-        {"name":"C","group":"R","types":"Instant","hand_games":4000,"hand_wins":2220,"picks":900,"pick_total":2700},
-        {"name":"D","group":"R","types":"Instant","hand_games":4000,"hand_wins":2210,"picks":900,"pick_total":2700},
-        {"name":"E","group":"R","types":"Instant","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":2700}
+        {"name":"Apart","group":"R","types":"Creature","hand_games":4000,"hand_wins":3000,"picks":900,"pick_total":1800,"seen_packs":2000,"seen_total":3000},
+        {"name":"A","group":"R","types":"Instant","hand_games":4000,"hand_wins":2240,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500},
+        {"name":"B","group":"R","types":"Instant","hand_games":4000,"hand_wins":2230,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500},
+        {"name":"C","group":"R","types":"Instant","hand_games":4000,"hand_wins":2220,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500},
+        {"name":"D","group":"R","types":"Instant","hand_games":4000,"hand_wins":2210,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500},
+        {"name":"E","group":"R","types":"Instant","hand_games":4000,"hand_wins":2200,"picks":900,"pick_total":2700,"seen_packs":2000,"seen_total":4500}
     ]}"#
     let snap = cubecurve.cards.parse(text) catch { std.json.Bad { .. } => cubecurve.cards.Snapshot {} }
     // No two of the five other cards are clearly different, so they are one

@@ -88,6 +88,7 @@ def convert(card, identity):
     deck_games, deck_wins = count(card["win_rate"], card["game_count"])
     hand_games, hand_wins = count(card["ever_drawn_win_rate"], card["ever_drawn_game_count"])
     picks, pick_total = count(card["avg_pick"], card["pick_count"])
+    seen_packs, seen_total = count(card.get("avg_seen"), card.get("seen_count"))
     return {
         "name": card["name"],
         # The group is the card's own colour. The dot shows the colour
@@ -103,6 +104,8 @@ def convert(card, identity):
         "main_games": round((card["play_rate"] or 0) * (card["pool_count"] or 0)),
         "picks": picks,
         "pick_total": pick_total,
+        "seen_packs": seen_packs,
+        "seen_total": seen_total,
     }
 
 

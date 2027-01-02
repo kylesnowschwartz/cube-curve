@@ -78,8 +78,7 @@ the win rate with the card in hand.
   taken too early for its results.
 - A tint marks each side of the line, "Underrated" above and "Overrated"
   below, and the chart names the five cards furthest from the line on each side.
-- A second scale under the pick positions gives the chance to wheel at pick
-  1, and a ring marks the cards with the highest wheel value (below).
+- A ring marks the cards with the highest wheel value (below).
 
 ## The chance to wheel
 
@@ -87,34 +86,38 @@ A card wheels when you see it in a pack, take another card, and find it still
 in the pack when the pack comes back eight picks later. A pack has 15 cards
 and a pod has eight drafters, so this can happen for picks 1 to 7.
 
-The live card data has no count of wheels. It has the card's average pick
-position. The page estimates the chance from that position alone:
+The live card data has no count of wheels. It has two figures for each card
+of the current run: the average pick at which drafters take it, and the
+average pick at which a drafter last sees it in a pack. The page estimates
+the chance from both:
 
-    chance = 1 / (1 + exp(-(base + slope × average pick position)))
+    chance = 1 / (1 + exp(-(base + taken × average pick + seen × average last seen)))
 
-There is one `base` and one `slope` for each of the seven picks. They were
-fitted to real wheels in the 17lands public draft records of the 2025 run of
-the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for each pick.
+There is one `base`, one `taken` and one `seen` for each of the seven picks.
+They were fitted to real wheels in the 17lands public draft records of the
+2025 run of the cube: 48,152 drafts, with 1.2 to 1.9 million sightings for
+each pick. The error is measured on cards that the fit did not use.
 
-| Seen at pick | Real wheel rate, all cards | Estimate off by, middle card | Estimate off by, 9 cards in 10 |
-|---|---|---|---|
-| 1 | 50% | 2.8 points | 7.0 points or less |
-| 2 | 46% | 2.3 | 5.8 |
-| 3 | 42% | 2.6 | 6.0 |
-| 4 | 36% | 2.9 | 6.5 |
-| 5 | 30% | 3.3 | 7.5 |
-| 6 | 22% | 3.3 | 7.8 |
-| 7 | 13% | 2.5 | 5.8 |
+| Seen at pick | Real wheel rate, all cards | Estimate off by, middle card | Estimate off by, 9 cards in 10 | With the pick position alone: middle card, 9 in 10 |
+|---|---|---|---|---|
+| 1 | 50% | 2.3 points | 5.1 points or less | 2.9, 7.1 |
+| 2 | 46% | 1.7 | 3.7 | 2.4, 5.7 |
+| 3 | 42% | 1.1 | 2.8 | 2.6, 6.0 |
+| 4 | 36% | 1.1 | 3.2 | 3.0, 6.6 |
+| 5 | 30% | 1.6 | 3.9 | 3.3, 7.4 |
+| 6 | 22% | 1.9 | 4.5 | 3.2, 7.7 |
+| 7 | 13% | 1.4 | 4.1 | 2.5, 6.0 |
 
-- The largest error for one card was 15 points. The estimate knows only how
-  early a card goes on average. It does not know that, for example, a card
-  for one narrow deck goes late in most pods and early in a few.
+- The last-seen figure carries most of the information: a card that wheels
+  often is last seen late. With the pick position alone, two cards taken at
+  the same point get the same chance, also when one of them goes late in
+  most pods and early in a few.
 - A simpler model that needs no fitting (each other card in the pack is
   better with a fixed chance) was far too steep: for a card seen at pick 5 it
   gave 11% where the real rate was 30%.
-- The constants come from the 2025 card list and drafters. The page applies
-  them to the current cube. `just wheel-check` counts the
-  real wheels again and prints the constants (it needs `just fetch-public`).
+- The inputs are from the current run. The constants come from the 2025 card
+  list and drafters. `just wheel-check` counts the real wheels again and
+  prints the constants (it needs `just fetch-public`).
 
 ## Wheel value
 
@@ -127,7 +130,7 @@ in points of win rate, and it is 0 for a card at or below the average.
 - The Table shows it as a column for the two win rates, and sorts by it when
   the reader presses the column's name.
 - The Underrated/Overrated chart rings the five cards with the highest
-  value, and has a second scale with the chance to wheel at pick 1.
+  value.
 - It is a product and not a ratio: a ratio is highest for a weak card that
   always wheels.
 - It has no likely range. The page does not combine the error of the wheel

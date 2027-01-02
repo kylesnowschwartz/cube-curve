@@ -784,6 +784,18 @@ priv fn average_pick(c: cubecurve.cards.Card) -> f64 requires c.picks > 0 {
     c.pick_total.to_f64() / c.picks.to_f64()
 }
 
+/// True when the card has both figures that the wheel estimate needs.
+priv fn has_wheel(c: cubecurve.cards.Card) -> bool {
+    has_picks(c) && c.seen_packs > 0
+}
+
+/// The chance that the card wheels when a drafter sees it at pick `seen_at`.
+priv fn wheel_of(c: cubecurve.cards.Card, seen_at: u64) -> f64
+    requires c.picks > 0 && c.seen_packs > 0 && seen_at >= 1 && seen_at <= cubecurve.stats.LAST_WHEEL_PICK
+{
+    cubecurve.stats.wheel_chance(average_pick(c), c.seen_total.to_f64() / c.seen_packs.to_f64(), seen_at)
+}
+
 /// The measure that the pick chart sets against pick position.
 pub fn result_measure(o: Options) -> cubecurve.cards.Measure {
     if o.measure is .PickPosition { .HandWinRate } else { o.measure }
@@ -858,7 +870,7 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     let sx = Scale { from: x_lo - x_pad, to: x_hi + x_pad, a: left, b: right }
     let sy = Scale { from: y_lo - y_pad, to: y_hi + y_pad, a: bottom, b: top }
 
-    open_svg(mut s, w, bottom + 96.0, "${m.title()} against average pick position, one dot for each card")
+    open_svg(mut s, w, bottom + 44.0, "${m.title()} against average pick position, one dot for each card")
 
     // Value gridlines and labels.
     let y_step = cubecurve.stats.tick_step(y_hi - y_lo + 2.0 * y_pad, 6)
@@ -908,7 +920,10 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     let ringed: Vec<bool> = Vec.filled(n, false)
     let worth: Vec<f64> = Vec.with_capacity(n)
     let average = cubecurve.stats.mean(py)
-    for k in 0..n { worth.push(cubecurve.stats.wheel_value(px[k], py[k], average)) }
+    for k in 0..n {
+        let c = snap.cards[ids[k]]
+        worth.push(if has_wheel(c) { cubecurve.stats.wheel_value(wheel_of(c, 1), py[k], average) } else { 0.0 })
+    }
     if m.is_win_rate() {
         for pass in 0..each_side {
             let best = n
@@ -990,22 +1005,6 @@ pub fn pick_chart(snap: cubecurve.cards.Snapshot, o: Options) -> str {
     text(mut s, "title", left, bottom + 36.0, "← taken earlier")
     text(mut s, "title end", right, bottom + 36.0, "taken later →")
 
-    // The same axis as the chance to wheel, which the page estimates from
-    // the pick position.
-    let wheel_y = bottom + 52.0
-    line(mut s, "axis", left, wheel_y, right, wheel_y)
-    for chance in [0.1f64, 0.25, 0.5, 0.75, 0.9] {
-        let at = cubecurve.stats.wheel_pick(chance, 1)
-        if at < x_lo - x_pad || at > x_hi + x_pad { continue }
-        let x = sx.at(at)
-        line(mut s, "axis", x, wheel_y, x, wheel_y + 4.0)
-        let label = ""
-        num(mut label, chance * 100.0, 0)
-        label.push("%")
-        text(mut s, "tick mid", x, wheel_y + 17.0, label)
-    }
-    text(mut s, "title mid", (left + right) / 2.0, wheel_y + 36.0, "Chance to wheel when you see the card first in a pack")
-
     for k in 0..n {
         circle(mut s, "hit", sx.at(px[k]), sy.at(py[k]), r + 4.0, ids[k])
     }
@@ -1022,8 +1021,7 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
     let s = ""
     if card >= snap.cards.len() { return s }
     let c = snap.cards[card]
-    if !has_picks(c) { return s }
-    let taken = average_pick(c)
+    if !has_wheel(c) { return s }
     let last = cubecurve.stats.LAST_WHEEL_PICK
 
     let w: f64 = 236.0
@@ -1037,7 +1035,7 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
     let said = "Chance that ${escaped(c.name)} wheels, by the pick at which you see it:"
     for pick in 1..=last {
         said.push(" pick $pick ")
-        num(mut said, cubecurve.stats.wheel_chance(taken, pick) * 100.0, 0)
+        num(mut said, wheel_of(c, pick) * 100.0, 0)
         said.push("%")
         if pick < last { said.push(",") }
     }
@@ -1058,12 +1056,12 @@ pub fn wheel_chart(snap: cubecurve.cards.Snapshot, card: u64) -> str {
         path.push(if pick == 1 { "M" } else { "L" })
         num(mut path, sx.at(pick.to_f64()), 1)
         path.push(",")
-        num(mut path, sy.at(cubecurve.stats.wheel_chance(taken, pick)), 1)
+        num(mut path, sy.at(wheel_of(c, pick)), 1)
     }
     s.push("<path class=\"curve\" d=\"$path\"/>")
     for pick in 1..=last {
         let x = sx.at(pick.to_f64())
-        let chance = cubecurve.stats.wheel_chance(taken, pick)
+        let chance = wheel_of(c, pick)
         let y = sy.at(chance)
         s.push("<circle class=\"pt\" cx=\"")
         num(mut s, x, 1)
@@ -1151,8 +1149,8 @@ pub fn table(snap: cubecurve.cards.Snapshot, o: Options, v: View) -> str {
             s.push(" data-pick=\"")
             num(mut s, average_pick(c), 2)
             s.push("\"")
-            if m.is_win_rate() {
-                let points = cubecurve.stats.wheel_value(average_pick(c), mark.value, v.center) * 100.0
+            if m.is_win_rate() && has_wheel(c) {
+                let points = cubecurve.stats.wheel_value(wheel_of(c, 1), mark.value, v.center) * 100.0
                 s.push(" data-wheel=\"")
                 num(mut s, points, 3)
                 s.push("\"")
@@ -1243,12 +1241,11 @@ pub fn card_facts(snap: cubecurve.cards.Snapshot, o: Options, card: u64) -> str 
     measure_facts(mut s, snap, o, card, "deck", .DeckWinRate)
     measure_facts(mut s, snap, o, card, "main", .MainDeckRate)
     measure_facts(mut s, snap, o, card, "pick", .PickPosition)
-    if has_picks(c) {
-        let taken = average_pick(c)
+    if has_wheel(c) {
         s.push("wheel")
         for pick in 1..=cubecurve.stats.LAST_WHEEL_PICK {
             s.push("\t")
-            num(mut s, cubecurve.stats.wheel_chance(taken, pick), 4)
+            num(mut s, wheel_of(c, pick), 4)
         }
         s.push("\n")
     }

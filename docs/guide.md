@@ -170,21 +170,30 @@ What to read:
 - **The two tints** mark the sides of the line: "Underrated" above it and "Overrated" below it. The chart names the five cards furthest from the line on each side.
 - **A card above the line** has a better result than the cards that go at the same point of the draft. Drafters may undervalue it.
 - **A card below the line** has a worse result than its pick position predicts. Drafters may overvalue it, or the card is strong only in the right deck, and its mean includes the drafters who took it and could not use it.
-- **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The second scale under the pick positions gives the chance that a card is still there later, and a ring marks the cards with the highest wheel value (see "Wheel value" below).
+- **The distance from the line is a residual. We use it as a description, with no test attached.** Check the card's sample and range in the hover card before you change a pick order. The chart cannot say by itself whether a card will still be there later. A ring marks the cards with the highest wheel value, which joins the result with the chance to wheel (see "Wheel value" below).
 
 ## Chance it wheels
 
 A card wheels when you see it, take another card, and find it still in the pack eight picks later. With 15 cards in a pack and eight drafters in a pod, only picks 1 to 7 can wheel.
 
-The live data has no count of wheels, so we estimate the chance from the card's average pick position a, with one logistic curve for each pick k:
+The live data has no count of wheels. It has two figures for each card of the current run: the average pick at which drafters take it (a), and the average pick at which a drafter last sees it in a pack (ℓ). A card that wheels often is last seen late, so the second figure carries most of the information. We estimate the chance from both, with one logistic curve for each pick k:
 
-    P(wheel | seen at pick k) = 1 / (1 + exp(−(βₖ + γₖ a)))
+    P(wheel | seen at pick k) = 1 / (1 + exp(−(βₖ + γₖ a + δₖ ℓ)))
 
-We fitted the seven pairs of constants to observed wheels in 48,152 drafts of the 2025 Powered Cube, from the 17lands public records. On those drafts the median absolute error was about 3 points, 9 cards in 10 were within about 8 points, and the largest error for one card was 15 points.
+We fitted the three constants of each pick to observed wheels in 48,152 drafts of the 2025 Powered Cube, from the 17lands public records, where we could count a, ℓ and the real wheels for each card. On cards held out of the fit, the median absolute error was 1 to 2 points and 9 cards in 10 were within 3 to 5 points.
 
-We first tried a model with no fitted constants, in which each other card in the pack is taken ahead of this one with a fixed chance. It was far too steep: at pick 5 it gave 11% where the observed rate was 30%. We dropped it.
+| Seen at pick | Median error, both figures | 9 cards in 10 | Median error, pick position alone | 9 cards in 10 |
+|---|---|---|---|---|
+| 1 | 2.3 points | 5.1 | 2.9 | 7.1 |
+| 3 | 1.1 | 2.8 | 2.6 | 6.0 |
+| 5 | 1.6 | 3.9 | 3.3 | 7.4 |
+| 7 | 1.4 | 4.1 | 2.5 | 6.0 |
 
-The estimate has two limits. Two cards with the same average pick position get the same curve, also when one of them goes late in most pods and early in a few. And the constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ.
+The first version of the page used the pick position alone. It gave two cards with the same average pick the same chance, also when one of them goes late in most pods and early in a few. The last-seen figure separates such cards.
+
+We also tried a model with no fitted constants, in which each other card in the pack is taken ahead of this one with a fixed chance. It was far too steep: at pick 5 it gave 11% where the observed rate was 30%. We dropped it.
+
+The estimate has two limits. It is not a count: the inputs are from the current run, and the step from those two averages to a chance comes from the 2025 drafts. And the constants describe the 2025 card list and its drafters, so the accuracy on the current cube can differ.
 
 Read the chart at the pick where you see the card. If your deck needs it, weigh that chance against taking it now.
 
@@ -194,13 +203,13 @@ The wheel value joins the two questions "is the card strong?" and "will it come 
 
     wheel value = P(wheel | seen at pick 1) × (win rate − average win rate of the shown cards)
 
-It is in points of win rate. Lightning Helix, in the last two weeks with all cards shown: 4.1 points above the average, taken at pick 10.0 on average, so the chance to wheel is about 65%, and the wheel value is 2.7. It was the highest of the 538 ranked cards.
+It is in points of win rate. Lightning Helix, in the last two weeks with all cards shown: 4.1 points above the average, taken at pick 10.0 on average, last seen at pick 7.5 on average, so the chance to wheel is about 68%, and the wheel value is 2.8. It was the highest of the 538 ranked cards.
 
 We multiply and do not divide. A ratio of the chance to wheel to the win rate is highest for a weak card that always wheels, which no drafter wants. The product is high only when a card is both above the average and likely to come back. A card at or below the average has the value 0: a wait for it gains nothing, however often it wheels.
 
 Where to read it:
 
 - **The Table** has a "Wheel value" column when the measure is one of the two win rates. Press the column's name to sort by it, and press "Rank" to return.
-- **The Underrated/Overrated chart** has a second scale under the pick positions with the chance to wheel, and a ring around the five cards with the highest wheel value.
+- **The Underrated/Overrated chart** has a ring around the five cards with the highest wheel value.
 
-The figure has no likely range and no tiers. It inherits the error of the wheel estimate (about 3 points for a typical card) and the range of the win rate, and we have not combined them. Use it to find candidates, then check the two cards in Compare. It also uses pick 1 for every card. Later in a pack the chance to wheel is lower, and the order of the cards changes little.
+The figure has no likely range and no tiers. It inherits the error of the wheel estimate (about 2 points for a typical card) and the range of the win rate, and we have not combined them. Use it to find candidates, then check the two cards in Compare. It also uses pick 1 for every card. Later in a pack the chance to wheel is lower, and the order of the cards changes little.

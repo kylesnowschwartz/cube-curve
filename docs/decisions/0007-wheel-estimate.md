@@ -1,6 +1,6 @@
 # 7. The chance to wheel is an estimate from the average pick position
 
-Status: accepted, 2027-01-01
+Status: replaced by [record 18](0018-wheel-estimate-from-two-live-figures.md), 2027-01-02
 
 ## Context
 

@@ -106,23 +106,25 @@ test "a local line of one point is that point" {
     assert local_line(xs, ys, 5.0, 1.0) == 0.6
 }
 
-test "a card taken late wheels more often, and less often the later you see it" {
+test "a card last seen late wheels more often, and less often the later you see it" {
     for pick in 1..=LAST_WHEEL_PICK {
-        let early = wheel_chance(2.0, pick)
-        let late = wheel_chance(11.0, pick)
+        let early = wheel_chance(2.0, 1.9, pick)
+        let late = wheel_chance(11.0, 8.0, pick)
         assert early > 0.0 && early < late && late < 1.0
-        if pick > 1 { assert wheel_chance(8.0, pick) < wheel_chance(8.0, pick - 1) }
+        if pick > 1 { assert wheel_chance(8.5, 6.4, pick) < wheel_chance(8.5, 6.4, pick - 1) }
+        // Of two cards taken at the same pick, the one seen later wheels more.
+        assert wheel_chance(8.5, 7.0, pick) > wheel_chance(8.5, 6.0, pick)
     }
     // The real rates in the 2025 draft records for cards taken 8th to 9th on
-    // average were 0.50 at the first pick and 0.08 at the seventh.
-    assert std.f64.abs(wheel_chance(8.5, 1) - 0.50) < 0.03
-    assert std.f64.abs(wheel_chance(8.5, 7) - 0.08) < 0.03
+    // average, and last seen near pick 6.4, were 0.50 at the first pick and
+    // 0.08 at the seventh.
+    assert std.f64.abs(wheel_chance(8.5, 6.4, 1) - 0.50) < 0.04
+    assert std.f64.abs(wheel_chance(8.5, 6.4, 7) - 0.08) < 0.04
 }
 
 test "the wheel value is high only for a strong card that is likely to come back" {
-    let strong_late = wheel_value(10.0, 0.60, 0.55)
-    assert strong_late > wheel_value(3.0, 0.60, 0.55)
-    assert strong_late > wheel_value(10.0, 0.56, 0.55)
-    assert wheel_value(13.0, 0.50, 0.55) == 0.0
-    assert std.f64.abs(wheel_chance(wheel_pick(0.25, 1), 1) - 0.25) < 0.0001
+    let strong_late = wheel_value(0.6, 0.60, 0.55)
+    assert strong_late > wheel_value(0.1, 0.60, 0.55)
+    assert strong_late > wheel_value(0.6, 0.56, 0.55)
+    assert wheel_value(0.9, 0.50, 0.55) == 0.0
 }

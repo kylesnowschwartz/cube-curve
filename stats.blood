@@ -265,56 +265,54 @@ pub const LAST_WHEEL_PICK: u64 = 7
 /// take another card, and it is still in the pack when the pack comes back
 /// eight picks later.
 ///
-/// This is an estimate from the card's average pick position alone. For each
-/// pick it is an S-shaped curve whose two constants were fitted to the
-/// 17lands public draft records of the 2025 run of the cube (48,000 drafts;
-/// see scripts/wheel_check.py). On those records the estimate was within 3
-/// points of the real rate for a typical card and within 7 for 9 cards in 10.
-pub fn wheel_chance(average_pick: f64, seen_at: u64) -> f64
+/// This is an estimate from two figures of the card data: the average pick
+/// at which drafters take the card, and the average pick at which a drafter
+/// last sees it in a pack. A card that wheels often is last seen late. For
+/// each pick it is an S-shaped curve whose three constants were fitted to
+/// the 17lands public draft records of the 2025 run of the cube (48,000
+/// drafts; see scripts/wheel_check.py). On cards left out of the fit the
+/// estimate was within 1 to 2 points of the real rate for a typical card and
+/// within 3 to 5 for 9 cards in 10.
+pub fn wheel_chance(average_pick: f64, last_seen: f64, seen_at: u64) -> f64
     requires seen_at >= 1 && seen_at <= LAST_WHEEL_PICK
 {
-    1.0 / (1.0 + std.f64.exp(-(wheel_base(seen_at) + wheel_slope(seen_at) * average_pick)))
-}
-
-/// The average pick position at which `wheel_chance` gives `chance`.
-pub fn wheel_pick(chance: f64, seen_at: u64) -> f64
-    requires chance > 0.0 && chance < 1.0 && seen_at >= 1 && seen_at <= LAST_WHEEL_PICK
-{
-    let odds = std.f64.log10(chance / (1.0 - chance)) * 2.302585092994046
-    (odds - wheel_base(seen_at)) / wheel_slope(seen_at)
+    let base: f64 = match seen_at {
+        1 => -4.5479,
+        2 => -4.8412,
+        3 => -5.0326,
+        4 => -5.2752,
+        5 => -5.6212,
+        6 => -6.1747,
+        _ => -7.0985,
+    }
+    let taken: f64 = match seen_at {
+        1 => 0.0280,
+        2 => 0.0518,
+        3 => -0.0467,
+        4 => -0.1310,
+        5 => -0.2261,
+        6 => -0.3257,
+        _ => -0.4419,
+    }
+    let seen: f64 = match seen_at {
+        1 => 0.6672,
+        2 => 0.6388,
+        3 => 0.7571,
+        4 => 0.8600,
+        5 => 0.9839,
+        6 => 1.1267,
+        _ => 1.3020,
+    }
+    1.0 / (1.0 + std.f64.exp(-(base + taken * average_pick + seen * last_seen)))
 }
 
 /// What a drafter gains by a wait for the card: the chance that it wheels
-/// when seen first in a pack, times its win rate above `average`. A card
-/// scores high only when it is both strong and likely to come back. A card
-/// at or below the average scores zero: a wait for it gains nothing, however
-/// often it wheels.
-pub fn wheel_value(average_pick: f64, win_rate: f64, average: f64) -> f64 {
-    wheel_chance(average_pick, 1) * std.f64.max(0.0, win_rate - average)
-}
-
-priv fn wheel_base(seen_at: u64) -> f64 {
-    match seen_at {
-        1 => -3.8194,
-        2 => -4.1385,
-        3 => -4.1979,
-        4 => -4.3296,
-        5 => -4.5433,
-        6 => -4.9465,
-        _ => -5.6855,
-    }
-}
-
-priv fn wheel_slope(seen_at: u64) -> f64 {
-    match seen_at {
-        1 => 0.4449,
-        2 => 0.4503,
-        3 => 0.4257,
-        4 => 0.4062,
-        5 => 0.3895,
-        6 => 0.3807,
-        _ => 0.3765,
-    }
+/// when seen first in a pack (`chance`), times its win rate above `average`.
+/// A card scores high only when it is both strong and likely to come back. A
+/// card at or below the average scores zero: a wait for it gains nothing,
+/// however often it wheels.
+pub fn wheel_value(chance: f64, win_rate: f64, average: f64) -> f64 {
+    chance * std.f64.max(0.0, win_rate - average)
 }
 
 /// A rough standard error of an average pick position from `picks` picks. It

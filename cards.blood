@@ -25,6 +25,10 @@ pub struct Card {
     /// Times a drafter took the card, and the sum of the pick numbers (from 1).
     picks: u64 = 0,
     pick_total: u64 = 0,
+    /// Packs in which a drafter saw the card, and the sum of the last pick
+    /// number (from 1) at which they saw it in each pack.
+    seen_packs: u64 = 0,
+    seen_total: u64 = 0,
 }
 
 /// All cards for one date window.
